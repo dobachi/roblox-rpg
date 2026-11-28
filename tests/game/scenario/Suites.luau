@@ -4,6 +4,7 @@ return {
 		"Save",
 		"Town",
 		"Wander",
+		"EnemyChase",
 		"BattleTiming",
 		"Layout",
 		"BattleMenu",
@@ -17,8 +18,9 @@ return {
 		"QuestBoss",
 		"Ending",
 	},
-	-- 倒されたボスが残っていると次の検証に響くので、毎回復活させる
+	-- 倒されたボスや、追いかけて動いた敵が残っていると次の検証に響くので、毎回元に戻す
 	beforeEach = function(H)
 		H.hook("reviveEnemy", "GoblinKing")
+		H.hook("homeEnemies") -- 追いかけて動いた敵を家に戻す
 	end,
 }
