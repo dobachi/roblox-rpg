@@ -6,7 +6,7 @@
       "RPG": {
         "$className": "Folder",
         "Config": {
-          "$path": "src/shared/Config.luau"
+          "$path": "src/game/Config.luau"
         },
         "Remotes": {
           "$className": "Folder",
@@ -51,31 +51,31 @@
           }
         },
         "Data": {
-          "$path": "src/shared/Data"
+          "$path": "src/game/Data"
         },
         "Lib": {
-          "$path": "src/shared/Lib"
+          "$path": "src/framework/shared/Lib"
         }
       }
     },
     "ServerScriptService": {
       "Main": {
-        "$path": "src/server/Main.server.luau"
+        "$path": "src/framework/server/Main.server.luau"
       },
       "Services": {
-        "$path": "src/server/Services"
+        "$path": "src/framework/server/Services"
       },
       "Map": {
-        "$path": "src/server/Map.luau"
+        "$path": "src/game/Map.luau"
       }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Main": {
-          "$path": "src/client/Main.client.luau"
+          "$path": "src/framework/client/Main.client.luau"
         },
         "UI": {
-          "$path": "src/client/UI"
+          "$path": "src/framework/client/UI"
         }
       }
     },
@@ -87,10 +87,13 @@
     "ServerStorage": {
       "$className": "ServerStorage",
       "UnitTest": {
-        "$path": "tests/unit"
+        "$path": "tests/framework/unit"
       },
       "ScenarioTests": {
-        "$path": "tests/scenario"
+        "$path": "tests/framework/scenario"
+      },
+      "GameTests": {
+        "$path": "tests/game/scenario"
       }
     }
   }

@@ -13,19 +13,24 @@ Roblox のターン制RPG（王道ファンタジー）。
 スクリプトもマップも `src/` のコードが正本。`place.rbxlx` には地面（Baseplate）とスポーン地点だけが入っている。
 設計の考え方は `docs/ARCHITECTURE.md`（RPG ツクール方式のイベントとデータベース、Roblox の標準的な作り）。
 
+ソースは「基本部品」（`src/framework/`：どの RPG でも使う部品。ゲームの名前やセリフは書かない）と、
+「ゲーム本体」（`src/game/`：このゲームのデータ・数値・マップ）に分けている。基本部品にゲーム固有の名前が無いことは `scripts/check.sh` が調べる。
+
 | パス | Studio 上の場所 | 内容 |
 |---|---|---|
-| `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config` | 調整用の数値（成長・時間・範囲） |
-| `src/shared/Data/` | `ReplicatedStorage.RPG.Data` | ゲームの中身：イベント・コモンイベント・敵・アイテム・お店・クエスト・文章・デバッグ用フェーズ |
-| `src/shared/Lib/` | `ReplicatedStorage.RPG.Lib` | 純粋な計算：能力値と経験値・ダメージ・セーブデータの補正・イベントの条件とページとコマンド（単体テストあり） |
-| `src/server/Main.server.luau` | `ServerScriptService.Main` | サーバーの入口（部品を起動するだけ） |
-| `src/server/Services/` | `ServerScriptService.Services` | サーバーの部品：World・SaveService・GameState・PlayerData・Enemies・Battle・Quests・Story・Town・Events・Debug・TestHook |
-| `src/server/Map.luau` | `ServerScriptService.Map` | マップの配置データと組み立て（村・木・道・敵・ボスの間） |
-| `src/client/Main.client.luau` | `StarterPlayerScripts.Main` | クライアントの入口（画面の部品を起動するだけ） |
-| `src/client/UI/` | `StarterPlayerScripts.UI` | 画面の部品：Kit・Screen・Hud・QuestTracker・BattleScreen・Notice・Shop・MessageWindow・Layout・DebugPanel・Ending |
+| `src/framework/shared/Lib/` | `ReplicatedStorage.RPG.Lib` | 純粋な計算：能力値と経験値・ダメージ・セーブデータの補正・イベントの条件とページとコマンド（単体テストあり） |
+| `src/framework/server/Main.server.luau` | `ServerScriptService.Main` | サーバーの入口（部品を起動するだけ） |
+| `src/framework/server/Services/` | `ServerScriptService.Services` | サーバーの部品：World・SaveService・GameState・PlayerData・Enemies・Battle・Quests・Story・Town・Events・Debug・TestHook |
+| `src/framework/client/Main.client.luau` | `StarterPlayerScripts.Main` | クライアントの入口（画面の部品を起動するだけ） |
+| `src/framework/client/UI/` | `StarterPlayerScripts.UI` | 画面の部品：Kit・Screen・Hud・QuestTracker・BattleScreen・Notice・Shop・MessageWindow・Layout・DebugPanel・Ending |
+| `src/game/Config.luau` | `ReplicatedStorage.RPG.Config` | 調整用の数値（成長・時間・範囲） |
+| `src/game/Data/` | `ReplicatedStorage.RPG.Data` | ゲームの中身：イベント・コモンイベント・敵・アイテム・お店・クエスト・文章・デバッグ用フェーズ |
+| `src/game/Map.luau` | `ServerScriptService.Map` | マップの配置データと組み立て（村・木・道・敵・ボスの間）。基本部品の World が `Build` を呼ぶ |
 | `default.project.json` | — | Rojo のマッピング（RemoteEvent と StarterGui の設定もここで定義） |
 | `place.rbxlx` | — | プレイス本体（地面・スポーン地点・ライティングなど） |
-| `tests/` | `ServerStorage.UnitTest`・`ScenarioTests` | 単体テストとシナリオの検証（使い方は `tests/README.md`） |
+| `tests/framework/` | `ServerStorage.UnitTest`・`ScenarioTests` | 基本部品の単体テストと、検証の仕組み（Harness・ClientAgent・RunAll）・イベントの仕組みの検証 |
+| `tests/game/` | `ServerStorage.GameTests` | このゲームの流れの検証（一覧は `Suites.luau`）。使い方は `tests/README.md` |
+| `scripts/` | — | `check.sh`（まとめて検査）、`framework_names.py`（基本部品にゲーム固有の名前が無いか） |
 | `docs/` | — | 設計（ARCHITECTURE.md）、イベントの書き方（EVENTS.md）、機能ごとのゴールと検証ループと結果（PLAN.md） |
 
 部品は「登録簿」（`Services/init.luau`・`UI/init.luau`）を通して互いを呼ぶ。部品を足すときは、ファイルを置いて登録簿の `ORDER` に名前を加える。
