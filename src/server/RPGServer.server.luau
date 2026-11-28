@@ -13,6 +13,9 @@ local BattleEnd = Remotes:WaitForChild("BattleEnd")
 local ShopOpen = Remotes:WaitForChild("ShopOpen")
 local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
+local Ending = Remotes:WaitForChild("Ending")
+local EndingDone = Remotes:WaitForChild("EndingDone")
+local TweenService = game:GetService("TweenService")
 
 local EnemiesFolder = workspace:WaitForChild("Enemies")
 
@@ -54,6 +57,9 @@ local function setupPlayer(player)
 	player:SetAttribute("QuestIndex", 1)      -- いま取り組んでいるクエスト（#Quests+1 なら全部完了）
 	player:SetAttribute("QuestState", "none") -- none: 未受注 / active: 進行中 / ready: 報告待ち
 	player:SetAttribute("QuestCount", 0)
+	player:SetAttribute("Kills", 0)           -- 倒した敵の数（エンディングで表示）
+	player:SetAttribute("Cleared", false)     -- エンディングを見たか
+	player:SetAttribute("InEnding", false)
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -118,6 +124,8 @@ local function applySaveData(player, data)
 	player:SetAttribute("QuestState", qs)
 	local q = Config.Quests[qi]
 	player:SetAttribute("QuestCount", q and (num(data.QuestCount, 0, q.Count) or 0) or 0)
+	player:SetAttribute("Kills", num(data.Kills, 0, 1e9) or 0)
+	player:SetAttribute("Cleared", data.Cleared == true)
 	syncLeaderstats(player)
 end
 
@@ -176,13 +184,20 @@ local function addExp(player, amount, log)
 end
 
 ---------------------------------------------------------------- 敵の表示切り替え
+-- 消す前の見た目を覚えておく（復活するときに戻すため）。一度だけ記録する
+local function recordOriginals(enemy)
+	for _, d in ipairs(enemy:GetDescendants()) do
+		if d:IsA("BasePart") and d:GetAttribute("OrigTransparency") == nil then
+			d:SetAttribute("OrigTransparency", d.Transparency)
+			d:SetAttribute("OrigCollide", d.CanCollide)
+		end
+	end
+end
+
 local function setEnemyVisible(enemy, visible)
+	recordOriginals(enemy)
 	for _, d in ipairs(enemy:GetDescendants()) do
 		if d:IsA("BasePart") then
-			if d:GetAttribute("OrigTransparency") == nil then
-				d:SetAttribute("OrigTransparency", d.Transparency)
-				d:SetAttribute("OrigCollide", d.CanCollide)
-			end
 			d.Transparency = visible and d:GetAttribute("OrigTransparency") or 1
 			d.CanCollide = visible and d:GetAttribute("OrigCollide") or false
 		elseif d:IsA("BillboardGui") then
@@ -191,10 +206,58 @@ local function setEnemyVisible(enemy, visible)
 	end
 end
 
-local function defeatEnemy(enemy, def)
-	enemy:SetAttribute("Defeated", true)
+-- ボスの最期：粒子を噴き出しながら傾いて沈み、透けて消える
+local function collapseBoss(enemy, duration)
+	recordOriginals(enemy)
+	local origin = enemy:GetPivot()
+	local body = enemy.PrimaryPart
+	for _, d in ipairs(enemy:GetDescendants()) do
+		if d:IsA("BillboardGui") then d.Enabled = false end
+	end
+	local att = Instance.new("Attachment")
+	att.Parent = body
+	local burst = Instance.new("ParticleEmitter")
+	burst.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(140, 60, 220))
+	burst.LightEmission = 1
+	burst.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 0) })
+	burst.Lifetime = NumberRange.new(1, 2)
+	burst.Speed = NumberRange.new(10, 25)
+	burst.SpreadAngle = Vector2.new(180, 180)
+	burst.Rate = 0
+	burst.Parent = att
+	burst:Emit(80)
+
+	local alpha = Instance.new("NumberValue")
+	alpha.Changed:Connect(function(a)
+		enemy:PivotTo(origin * CFrame.new(0, -a * 4, 0) * CFrame.Angles(0, 0, math.rad(a * 20)))
+		for _, d in ipairs(enemy:GetDescendants()) do
+			if d:IsA("BasePart") then
+				local o = d:GetAttribute("OrigTransparency")
+				d.Transparency = o + (1 - o) * a
+			end
+		end
+	end)
+	local tween = TweenService:Create(alpha, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = 1 })
+	tween:Play()
+	tween.Completed:Wait()
 	setEnemyVisible(enemy, false)
-	task.delay(def.RespawnTime or Config.RespawnTime, function()
+	enemy:PivotTo(origin) -- 見えないうちに元の位置へ戻しておく（復活時はそのまま表示すればよい）
+	alpha:Destroy()
+	task.delay(3, function() att:Destroy() end)
+end
+
+-- logCount: 戦闘の最後に流れるメッセージの行数。ボスはその表示が終わってから消え始める
+local function defeatEnemy(enemy, def, logCount)
+	enemy:SetAttribute("Defeated", true)
+	local extra = 0
+	if def.Boss then
+		local waitTime = (logCount or 0) * Config.MessageDelay + 1
+		extra = waitTime + 2.5
+		task.delay(waitTime, collapseBoss, enemy, 2.5)
+	else
+		setEnemyVisible(enemy, false)
+	end
+	task.delay((def.RespawnTime or Config.RespawnTime) + extra, function()
 		if enemy.Parent then
 			setEnemyVisible(enemy, true)
 			enemy:SetAttribute("Defeated", false)
@@ -221,7 +284,7 @@ local function endBattle(player, result, log)
 	setFrozen(player, false)
 
 	if result == "win" then
-		defeatEnemy(bt.enemy, bt.def)
+		defeatEnemy(bt.enemy, bt.def, #log)
 	else
 		bt.enemy:SetAttribute("Busy", false)
 	end
@@ -283,7 +346,7 @@ local function onEnemyTouched(enemy, hit)
 	local char = hit:FindFirstAncestorOfClass("Model")
 	local player = char and Players:GetPlayerFromCharacter(char)
 	if not player then return end
-	if battles[player] then return end
+	if battles[player] or player:GetAttribute("InEnding") then return end
 	if enemy:GetAttribute("Busy") or enemy:GetAttribute("Defeated") then return end
 	if (cooldown[player] or 0) > os.clock() then return end
 	local hum = char:FindFirstChildOfClass("Humanoid")
@@ -381,13 +444,18 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 
 	-- 敵を倒した？
 	if bt.hp <= 0 then
-		table.insert(log, { text = ("%sを たおした！"):format(def.DisplayName), fx = { kind = "defeat" } })
+		if def.Boss then
+			table.insert(log, { text = ("%sは くずれおちた……！"):format(def.DisplayName), fx = { kind = "defeat", boss = true } })
+		else
+			table.insert(log, { text = ("%sを たおした！"):format(def.DisplayName), fx = { kind = "defeat" } })
+		end
 		table.insert(log, ("けいけんちを %d かくとく！"):format(def.Exp))
 		if def.Gold and def.Gold > 0 then
 			setGold(player, player:GetAttribute("Gold") + def.Gold)
 			table.insert(log, ("%d ゴールドを てにいれた！"):format(def.Gold))
 		end
 		addExp(player, def.Exp, log)
+		player:SetAttribute("Kills", player:GetAttribute("Kills") + 1)
 		-- クエストの進行
 		local q = Config.Quests[player:GetAttribute("QuestIndex")]
 		if q and player:GetAttribute("QuestState") == "active" and q.Target == bt.type then
@@ -521,8 +589,34 @@ end)
 ---------------------------------------------------------------- むらおさ（クエスト）
 local elder = Village:WaitForChild("Elder")
 
+-- エンディングを始める。プレイヤーは「つづける」が押されるまで動けない
+local function startEnding(player)
+	player:SetAttribute("Cleared", true)
+	player:SetAttribute("InEnding", true)
+	setFrozen(player, true)
+	Ending:FireClient(player, {
+		level = player:GetAttribute("Level"),
+		kills = player:GetAttribute("Kills"),
+		gold = player:GetAttribute("Gold"),
+	})
+	-- 押されないまま放置されても、いずれ動けるようにする
+	task.delay(Config.Ending.StartDelay + Config.Ending.Timeout, function()
+		if player.Parent and player:GetAttribute("InEnding") then
+			player:SetAttribute("InEnding", false)
+			setFrozen(player, false)
+		end
+	end)
+end
+
+EndingDone.OnServerEvent:Connect(function(player)
+	if player:GetAttribute("InEnding") then
+		player:SetAttribute("InEnding", false)
+		setFrozen(player, false)
+	end
+end)
+
 local function talkToElder(player)
-	if battles[player] then return end
+	if battles[player] or player:GetAttribute("InEnding") then return end
 	local idx = player:GetAttribute("QuestIndex")
 	local q = Config.Quests[idx]
 	if not q then
@@ -553,6 +647,10 @@ local function talkToElder(player)
 			table.insert(msg, "（もういちど はなしかけてみよう）")
 		end
 		Notice:FireClient(player, table.concat(msg, "\n"))
+		-- 最後のクエストを初めて報告したらエンディング
+		if not Config.Quests[idx + 1] and not player:GetAttribute("Cleared") then
+			startEnding(player)
+		end
 	end
 end
 elder.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(talkToElder)
@@ -638,6 +736,7 @@ if game:GetService("RunService"):IsStudio() then
 			local ls = player:FindFirstChild("leaderstats")
 			if ls then ls:Destroy() end
 			setupPlayer(player)
+			setFrozen(player, false) -- エンディング中に呼ばれても動けるように戻す
 			loadPlayer(player)
 		elseif action == "wipe" then
 			return SaveService.Wipe(player.UserId)

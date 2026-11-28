@@ -14,9 +14,11 @@ local BattleEnd = Remotes:WaitForChild("BattleEnd")
 local ShopOpen = Remotes:WaitForChild("ShopOpen")
 local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
+local Ending = Remotes:WaitForChild("Ending")
+local EndingDone = Remotes:WaitForChild("EndingDone")
 local Config = require(ReplicatedStorage.RPG:WaitForChild("Config"))
 
-local MESSAGE_DELAY = 0.9
+local MESSAGE_DELAY = Config.MessageDelay
 local FONT = Enum.Font.SourceSansBold
 local WHITE = Color3.new(1, 1, 1)
 
@@ -88,7 +90,8 @@ local invText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffse
 local function refreshHUD()
 	local a = function(n) return player:GetAttribute(n) or 0 end
 	if player:GetAttribute("Level") == nil then return end
-	hudTitle.Text = ("%s   Lv %d"):format(player.DisplayName, a("Level"))
+	-- エンディングを見たら名前に ★
+	hudTitle.Text = ("%s%s   Lv %d"):format(player:GetAttribute("Cleared") and "★ " or "", player.DisplayName, a("Level"))
 	hpText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
 	mpText.Text = ("MP %d/%d"):format(a("MP"), a("MaxMP"))
 	expText.Text = ("EXP %d/%d"):format(a("Exp"), a("NextExp"))
@@ -122,7 +125,7 @@ local function refreshQuest()
 	elseif state == "active" then
 		questText.Text = ("クエスト：%s　%d/%d"):format(q.Title, player:GetAttribute("QuestCount") or 0, q.Count)
 	else
-		questText.Text = ("クエスト：%s　たっせい！\nむらおさに ほうこくしよう"):format(q.Title)
+		questText.Text = ("クエスト：%s\nたっせい！ むらおさに ほうこくしよう"):format(q.Title)
 	end
 	-- 戦闘画面が出ている間と、小さい画面でお店を開いている間は隠す（どちらも後で作るので、あれば見る）
 	local battleFrame = gui:FindFirstChild("Battle")
@@ -464,7 +467,19 @@ function FX.charge()
 	end)
 	shake({ enemyWin }, 4, 0.9)
 end
-function FX.defeat()
+function FX.defeat(fx)
+	if fx.boss then
+		-- ボス：白く光って大きくゆれ、名前が点滅してからゆっくり消える
+		gui:SetAttribute("Fx_bossDefeat", (gui:GetAttribute("Fx_bossDefeat") or 0) + 1)
+		flash(Color3.new(1, 1, 1), 0.1, 1.2)
+		shake({ msgWin, cmdWin, enemyWin, hud }, 20, 0.9)
+		task.spawn(function()
+			blinkEnemy(8)
+			task.wait(1)
+			TweenService:Create(enemyName, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()
+		end)
+		return
+	end
 	TweenService:Create(enemyName, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
 end
 
@@ -507,6 +522,24 @@ local function enqueue(fn)
 	end)
 end
 
+-- ボスを倒したあと、崩れ落ちるところをカメラで見せる（HUD は隠す）。約5秒
+local currentBattleIsBoss = false
+local function bossCinematic()
+	local king = workspace:FindFirstChild("Enemies") and workspace.Enemies:FindFirstChild("GoblinKing")
+	local camera = workspace.CurrentCamera
+	if not king then return end
+	gui:SetAttribute("Fx_bossCinematic", (gui:GetAttribute("Fx_bossCinematic") or 0) + 1)
+	local target = king:GetPivot().Position
+	-- ボスの正面（入口側 +Z）の斜め上から見下ろす
+	local view = CFrame.lookAt(target + Vector3.new(12, 8, 30), target + Vector3.new(0, 3, 0))
+	gui.Enabled = false
+	camera.CameraType = Enum.CameraType.Scriptable
+	TweenService:Create(camera, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { CFrame = view }):Play()
+	task.wait(5)
+	camera.CameraType = Enum.CameraType.Custom
+	gui.Enabled = true
+end
+
 BattleStart.OnClientEvent:Connect(function(info)
 	enqueue(function()
 		lines = {}
@@ -515,6 +548,7 @@ BattleStart.OnClientEvent:Connect(function(info)
 		enemyName.TextTransparency = 0
 		enemyMaxHP = info.maxHP
 		enemyName.TextColor3 = info.boss and Color3.fromRGB(255, 120, 90) or WHITE
+		currentBattleIsBoss = info.boss == true
 		runBtn.TextColor3 = info.noRun and Color3.fromRGB(150, 150, 150) or WHITE
 		setEnemyHP(info.hp / info.maxHP)
 		fireBtn.Text = "  ファイア"
@@ -545,5 +579,129 @@ BattleEnd.OnClientEvent:Connect(function(data)
 		setChatVisible(true)
 		GuiService.TouchControlsEnabled = true
 		setCommandsEnabled(false)
+		if data.result == "win" and currentBattleIsBoss then
+			bossCinematic()
+		end
 	end)
+end)
+
+---------------------------------------------------------------- エンディング
+-- 画面を暗くして文章 → 記録 → おしまい →「つづける」の順に出す。
+-- 「つづける」で元の画面に戻り、空に花火を上げる
+local function fireworks()
+	-- カメラの正面、少し上の空に上げる（どこを向いていても見えるように）
+	local cam = workspace.CurrentCamera.CFrame
+	local ahead = Vector3.new(cam.LookVector.X, 0, cam.LookVector.Z)
+	ahead = ahead.Magnitude > 0.01 and ahead.Unit or Vector3.new(0, 0, -1)
+	local center = cam.Position + ahead * 70
+	local holder = Instance.new("Part")
+	holder.Name = "Fireworks"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.Transparency = 1
+	holder.Size = Vector3.new(1, 1, 1)
+	holder.Position = Vector3.new(center.X, 24, center.Z)
+	holder.Parent = workspace
+	local colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 220, 90), Color3.fromRGB(110, 200, 255), Color3.fromRGB(150, 255, 140) }
+	task.spawn(function()
+		for i = 1, 10 do
+			local att = Instance.new("Attachment")
+			att.Position = Vector3.new(math.random(-25, 25), math.random(-5, 10), math.random(-10, 10))
+			att.Parent = holder
+			local p = Instance.new("ParticleEmitter")
+			p.Color = ColorSequence.new(colors[(i - 1) % #colors + 1])
+			p.LightEmission = 1
+			p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0) })
+			p.Lifetime = NumberRange.new(1.2, 1.8)
+			p.Speed = NumberRange.new(18, 26)
+			p.SpreadAngle = Vector2.new(180, 180)
+			p.Drag = 2
+			p.Acceleration = Vector3.new(0, -8, 0)
+			p.Rate = 0
+			p.Parent = att
+			p:Emit(60)
+			task.wait(0.6)
+		end
+		task.wait(3)
+		holder:Destroy()
+	end)
+end
+
+local function playEnding(stats)
+	local E = Config.Ending
+	-- 小さい画面では文字を小さくする（元の画面を隠す前に大きさを測る）
+	local small = gui.AbsoluteSize.Y < 500
+	-- 元の画面とタッチ操作を隠す
+	gui.Enabled = false
+	setChatVisible(false)
+	GuiService.TouchControlsEnabled = false
+
+	local eg = make("ScreenGui", { Name = "Ending", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10,
+		ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player.PlayerGui)
+	local bg = make("Frame", { Name = "Black", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
+		BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, eg)
+	-- 文章は画面の中央に縦に並べる
+	local lineSize = small and 20 or 30
+	local body = make("Frame", { Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -32, 1, -32), BackgroundTransparency = 1 }, eg)
+	make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, small and 4 or 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+
+	local order = 0
+	local function addLine(textValue, size, color)
+		order += 1
+		local t = make("TextLabel", {
+			LayoutOrder = order, Size = UDim2.new(1, 0, 0, size + 8), BackgroundTransparency = 1, Font = FONT,
+			TextSize = size, TextColor3 = color or WHITE, Text = textValue, TextTransparency = 1, TextWrapped = true,
+		}, body)
+		TweenService:Create(t, TweenInfo.new(1), { TextTransparency = 0 }):Play()
+		return t
+	end
+
+	TweenService:Create(bg, TweenInfo.new(E.FadeTime), { BackgroundTransparency = 0 }):Play()
+	task.wait(E.FadeTime + 0.5)
+	for _, line in ipairs(E.Lines) do
+		addLine(line, lineSize)
+		task.wait(line == "" and E.LineInterval / 2 or E.LineInterval)
+	end
+	task.wait(E.LineInterval / 2)
+	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
+	addLine(("Lv %d　　たおした まもの %d ひき　　もちきん %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
+		small and 16 or 22, Color3.fromRGB(255, 220, 120))
+	task.wait(E.LineInterval)
+	addLine("〜 おしまい 〜", small and 28 or 44)
+	addLine("Thank you for playing!", small and 16 or 22, Color3.fromRGB(190, 190, 220))
+	task.wait(E.LineInterval)
+
+	order += 1
+	local btn = make("TextButton", {
+		Name = "Continue", LayoutOrder = order, Size = UDim2.fromOffset(220, 48), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
+		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "つづける", AutoButtonColor = true,
+	}, body)
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, btn)
+	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
+	eg:SetAttribute("Ready", true) -- 検証用：ボタンまで出た
+
+	btn.Activated:Wait()
+	btn.Active = false
+	for _, d in ipairs(body:GetChildren()) do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			TweenService:Create(d, TweenInfo.new(0.8), { TextTransparency = 1 }):Play()
+		end
+	end
+	btn.Visible = false
+	gui.Enabled = true
+	TweenService:Create(bg, TweenInfo.new(1.5), { BackgroundTransparency = 1 }):Play()
+	EndingDone:FireServer()
+	setChatVisible(true)
+	GuiService.TouchControlsEnabled = true
+	fireworks()
+	task.wait(1.6)
+	eg:Destroy()
+end
+
+Ending.OnClientEvent:Connect(function(stats)
+	-- むらおさの報告メッセージを読む時間を置いてから始める
+	task.delay(Config.Ending.StartDelay, playEnding, stats)
 end)

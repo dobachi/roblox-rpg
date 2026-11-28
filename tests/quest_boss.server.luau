@@ -10,6 +10,9 @@ local function waitBattleEnd(timeout)
 	while p:GetAttribute("InBattle") and os.clock() - t < timeout do task.wait(0.2) end
 	return not p:GetAttribute("InBattle")
 end
+-- 前の検証でボスを倒していたら、復活するまで待つ
+local t1 = os.clock()
+while workspace.Enemies.GoblinKing:GetAttribute("Defeated") and os.clock() - t1 < 90 do task.wait(0.5) end
 -- 初期状態にそろえる
 T:Invoke("wipe", p); T:Invoke("reload", p)
 p:SetAttribute("TestCmd", "")

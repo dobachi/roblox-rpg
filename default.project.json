@@ -30,6 +30,12 @@
           },
           "Notice": {
             "$className": "RemoteEvent"
+          },
+          "Ending": {
+            "$className": "RemoteEvent"
+          },
+          "EndingDone": {
+            "$className": "RemoteEvent"
           }
         }
       }

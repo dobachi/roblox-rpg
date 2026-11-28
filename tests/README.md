@@ -16,3 +16,10 @@ Server 側の `ServerStorage.RPGTest`（Studio のときだけ作られるフッ
 3. `layout.client.luau` を **Client** で実行（スマホなら先に `_G.layoutPhone = true`）
 4. Server で `return _G.makeScene("shop")` → Client で `return _G.layoutCheck("shop", true)`
 5. Server で `return _G.makeScene("battle")` → Client で `return _G.layoutCheck("battle", true)`
+
+## タスク6（ボス撃破の演出とエンディング）
+
+1. `client_driver.luau` を **Client** で実行
+2. `ending.server.luau` を **Server** で実行（ボス撃破 → 崩れ落ち → 報告。約25秒）
+3. `ending.client.luau` を **Client** で実行（エンディングの画面を調べる）
+4. `user_mouse_input` で `LocalPlayer.PlayerGui.Ending.Body.Continue` をクリック → Server で `InEnding` が false、`HumanoidRootPart.Anchored` が false になったか確かめる

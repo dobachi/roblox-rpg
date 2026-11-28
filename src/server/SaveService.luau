@@ -19,6 +19,8 @@ SaveService.Fields = {
 	QuestIndex = "number",
 	QuestState = "string",
 	QuestCount = "number",
+	Kills = "number",     -- 倒した敵の数
+	Cleared = "boolean",  -- エンディングを見たか
 }
 
 local store = nil      -- DataStore（使えないときは nil）
