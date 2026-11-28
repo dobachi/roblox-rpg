@@ -150,9 +150,18 @@ function DebugPanel.init()
 		end)
 	end
 	for i, act in ipairs(DebugData.Actions) do
-		listButton(actionList, i, act.Id, act.Name, Color3.fromRGB(70, 50, 30)).Activated:Connect(function()
+		local b = listButton(actionList, i, act.Id, act.Name, Color3.fromRGB(70, 50, 30))
+		b.Activated:Connect(function()
 			DebugAction:FireServer(act.Id) -- 続けて押せるよう、一覧は閉じない
 		end)
+		if act.Id == "boost" then
+			-- 最強モードの間は「最強をやめる」と出す
+			local function relabel()
+				b.Text = "  " .. (player:GetAttribute("DebugBoost") and "最強をやめる" or act.Name)
+			end
+			player:GetAttributeChangedSignal("DebugBoost"):Connect(relabel)
+			relabel()
+		end
 	end
 	player:GetAttributeChangedSignal("DebugPhase"):Connect(refreshButtons)
 

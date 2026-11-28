@@ -51,6 +51,30 @@ return function(H)
 	p:SetAttribute("HP", 1)
 	H.hook("debugAction", "heal")
 	H.check("D7 heal", p:GetAttribute("HP") == p:GetAttribute("MaxHP"))
+	-- D8: 最強モードはフェーズを切り替えても続き、もう一度押すと元に戻る
+	H.check("D8-1 boost mode on", p:GetAttribute("DebugBoost") == true)
+	H.check("D8-3 boost is 999", DebugData.Boost.Atk == 999 and DebugData.Boost.Def == 999)
+	H.check("D8-2 button shows stop label", H.client("debugButtonText", "boost") == "  最強をやめる")
+	H.hook("phase", "kingHunt")
+	task.wait(0.3)
+	H.check(
+		"D8-1 boost kept after phase jump",
+		p:GetAttribute("Atk") == DebugData.Boost.Atk and p:GetAttribute("MaxHP") == DebugData.Boost.MaxHP,
+		("Atk=%s MaxHP=%s"):format(tostring(p:GetAttribute("Atk")), tostring(p:GetAttribute("MaxHP")))
+	)
+	H.hook("debugAction", "boost")
+	local lvStats = C.Base.MaxHP + C.Growth.MaxHP * (p:GetAttribute("Level") - 1)
+	H.check(
+		"D8-2 boost off restores level stats",
+		p:GetAttribute("DebugBoost") == false
+			and p:GetAttribute("MaxHP") == lvStats
+			and p:GetAttribute("HP") <= p:GetAttribute("MaxHP")
+			and p:GetAttribute("Atk") == C.Base.Atk + C.Growth.Atk * (p:GetAttribute("Level") - 1)
+	)
+	H.check("D8-2 button label back", H.client("debugButtonText", "boost") == "  最強にする")
+	H.hook("phase", "start")
+	task.wait(0.3)
+	H.check("D8-1 boost stays off after jump", p:GetAttribute("Atk") == C.Base.Atk)
 	local lv = p:GetAttribute("Level")
 	H.hook("debugAction", "levelUp")
 	H.check("D7 levelUp", p:GetAttribute("Level") == lv + 1)

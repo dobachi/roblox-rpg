@@ -7,6 +7,7 @@ local S = require(script.Parent)
 local RPG = ReplicatedStorage:WaitForChild("RPG")
 local Config = require(RPG:WaitForChild("Config"))
 local DebugData = require(RPG:WaitForChild("Data"):WaitForChild("Debug"))
+local Stats = require(RPG:WaitForChild("Lib"):WaitForChild("Stats"))
 local Remotes = RPG:WaitForChild("Remotes")
 local Notice = Remotes:WaitForChild("Notice")
 local DebugJump = Remotes:WaitForChild("DebugJump")
@@ -18,6 +19,15 @@ local enabled = RunService:IsStudio() and Config.Debug ~= nil and Config.Debug.E
 local phasesById = {}
 for _, ph in ipairs(DebugData.Phases) do
 	phasesById[ph.Id] = ph
+end
+
+-- 最強の値にする（HP・MP は全回復）
+local function applyBoost(player)
+	for k, v in pairs(DebugData.Boost) do
+		player:SetAttribute(k, v)
+	end
+	player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+	player:SetAttribute("MP", player:GetAttribute("MaxMP"))
 end
 
 -- フェーズの状態にして、その位置へ移す。戦闘中・エンディング中・全滅の復活待ちでも安全に飛べる
@@ -46,6 +56,10 @@ function Debug.applyPhase(player, phaseId)
 	})
 	player:SetAttribute("DebugSession", true)
 	player:SetAttribute("DebugPhase", ph.Id)
+	-- 最強モードはフェーズを切り替えても続ける（フェーズの値で上書きされた能力値を、最強に戻す）
+	if player:GetAttribute("DebugBoost") then
+		applyBoost(player)
+	end
 	if ph.ResetBoss then
 		local king = S.Enemies.find("GoblinKing")
 		if king then
@@ -73,13 +87,26 @@ function Debug.applyAction(player, actionId)
 	end
 	local msg
 	if actionId == "boost" then
-		for k, v in pairs(DebugData.Boost) do
-			player:SetAttribute(k, v)
+		-- 押すたびに、最強モードのオンとオフを切り替える
+		if player:GetAttribute("DebugBoost") then
+			player:SetAttribute("DebugBoost", false)
+			for stat, value in pairs(Stats.forLevel(player:GetAttribute("Level"))) do
+				player:SetAttribute(stat, value)
+			end
+			player:SetAttribute("HP", math.min(player:GetAttribute("HP"), player:GetAttribute("MaxHP")))
+			player:SetAttribute("MP", math.min(player:GetAttribute("MP"), player:GetAttribute("MaxMP")))
+			msg = "最強モードをやめた。\nレベル本来の強さに戻った。"
+		else
+			player:SetAttribute("DebugBoost", true)
+			applyBoost(player)
+			local b = DebugData.Boost
+			msg = ("最強になった！（フェーズを変えても続く）\nHP %d・MP %d・攻撃 %d・防御 %d"):format(
+				b.MaxHP,
+				b.MaxMP,
+				b.Atk,
+				b.Def
+			)
 		end
-		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
-		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-		local b = DebugData.Boost
-		msg = ("最強になった！\nHP %d・MP %d・攻撃 %d・防御 %d"):format(b.MaxHP, b.MaxMP, b.Atk, b.Def)
 	elseif actionId == "heal" then
 		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 		player:SetAttribute("MP", player:GetAttribute("MaxMP"))

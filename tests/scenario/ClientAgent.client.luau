@@ -41,6 +41,13 @@ function actions.buy(itemId)
 	return true
 end
 
+-- デバッグの一覧のボタンの文字（右の「強さ」の列）
+function actions.debugButtonText(actionId)
+	task.wait(0.2)
+	local b = gui.DebugPanel.Actions:FindFirstChild(actionId)
+	return b and b.Text
+end
+
 function actions.endingDone()
 	Remotes.EndingDone:FireServer()
 	return true

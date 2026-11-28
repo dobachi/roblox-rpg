@@ -55,6 +55,7 @@ function PlayerData.setup(player)
 	player:SetAttribute("InEnding", false)
 	player:SetAttribute("Downed", false) -- 全滅して復活を待っている間 true
 	player:SetAttribute("DebugSession", false) -- デバッグ用のフェーズに飛んだら true（保存しない）
+	player:SetAttribute("DebugBoost", false) -- デバッグの最強モード（フェーズを切り替えても続く）
 
 	local old = player:FindFirstChild("leaderstats")
 	if old then
