@@ -330,7 +330,9 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	if cmd == "attack" then
 		local dmg = roll(totalAtk(player) - def.Def / 2)
 		bt.hp -= dmg
-		table.insert(log, ("%sの こうげき！ %sに %dの ダメージ！"):format(name, def.DisplayName, dmg))
+		-- ログの行は文字列か { text, fx }。fx はその行を表示するときにクライアントが出す演出
+		table.insert(log, { text = ("%sの こうげき！ %sに %dの ダメージ！"):format(name, def.DisplayName, dmg),
+			fx = { kind = "hitEnemy", amount = dmg, hp = math.max(bt.hp, 0) } })
 	elseif cmd == "fire" then
 		local mp = player:GetAttribute("MP")
 		if mp < Config.FireCost then
@@ -342,7 +344,8 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		player:SetAttribute("MP", mp - Config.FireCost)
 		local dmg = roll(6 + player:GetAttribute("Level") * 3) -- 魔法は防御無視
 		bt.hp -= dmg
-		table.insert(log, ("%sは ファイアを となえた！ %sに %dの ダメージ！"):format(name, def.DisplayName, dmg))
+		table.insert(log, { text = ("%sは ファイアを となえた！ %sに %dの ダメージ！"):format(name, def.DisplayName, dmg),
+			fx = { kind = "fire", amount = dmg, hp = math.max(bt.hp, 0) } })
 	elseif cmd == "herb" then
 		local herbs = player:GetAttribute("Herbs")
 		if herbs <= 0 then
@@ -354,7 +357,8 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		local before = player:GetAttribute("HP")
 		local after = math.min(player:GetAttribute("MaxHP"), before + Config.HerbHeal)
 		player:SetAttribute("HP", after)
-		table.insert(log, ("%sは やくそうを つかった！ HPが %d かいふくした！"):format(name, after - before))
+		table.insert(log, { text = ("%sは やくそうを つかった！ HPが %d かいふくした！"):format(name, after - before),
+			fx = { kind = "heal", amount = after - before } })
 	elseif cmd == "defend" then
 		defending = true
 		table.insert(log, ("%sは みを まもっている。"):format(name))
@@ -377,7 +381,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 
 	-- 敵を倒した？
 	if bt.hp <= 0 then
-		table.insert(log, ("%sを たおした！"):format(def.DisplayName))
+		table.insert(log, { text = ("%sを たおした！"):format(def.DisplayName), fx = { kind = "defeat" } })
 		table.insert(log, ("けいけんちを %d かくとく！"):format(def.Exp))
 		if def.Gold and def.Gold > 0 then
 			setGold(player, player:GetAttribute("Gold") + def.Gold)
@@ -405,7 +409,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	if def.ChargeEvery and not bt.charged and bt.turn % def.ChargeEvery == 0 then
 		-- ちからを ためる（このターンは攻撃しない）。次のターンに強攻撃
 		bt.charged = true
-		table.insert(log, ("%sは ちからを ためている……！"):format(def.DisplayName))
+		table.insert(log, { text = ("%sは ちからを ためている……！"):format(def.DisplayName), fx = { kind = "charge" } })
 	else
 		local power = 1
 		if bt.charged then
@@ -419,7 +423,8 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		end
 		hp = math.max(0, hp - dmg)
 		player:SetAttribute("HP", hp)
-		table.insert(log, ("%sの こうげき！ %sは %dの ダメージを うけた！"):format(def.DisplayName, name, dmg))
+		table.insert(log, { text = ("%sの こうげき！ %sは %dの ダメージを うけた！"):format(def.DisplayName, name, dmg),
+			fx = { kind = "hitPlayer", amount = dmg, heavy = power > 1 } })
 	end
 
 	if hp <= 0 then

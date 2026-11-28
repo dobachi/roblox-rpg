@@ -286,13 +286,124 @@ task.spawn(function()
 	end
 end)
 
--- メッセージを一行ずつ表示（最新4行を残す）
+---------------------------------------------------------------- 戦闘の演出
+local enemyMaxHP = 1
+local enemyStroke = enemyWin:FindFirstChildOfClass("UIStroke")
+-- 画面全体を一瞬染める板（戦闘画面のいちばん上）
+local flashPanel = make("Frame", { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+	BorderSizePixel = 0, ZIndex = 50 }, battle)
+
+local function flash(color, alpha, duration)
+	flashPanel.BackgroundColor3 = color
+	flashPanel.BackgroundTransparency = alpha
+	TweenService:Create(flashPanel, TweenInfo.new(duration), { BackgroundTransparency = 1 }):Play()
+end
+
+-- 部品を小刻みにゆらして元の位置に戻す
+local shaking = {}
+local function shake(objs, strength, duration)
+	for _, o in ipairs(objs) do
+		if not shaking[o] then
+			shaking[o] = true
+			task.spawn(function()
+				local base = o.Position
+				local t = os.clock()
+				while os.clock() - t < duration do
+					local k = math.floor(strength * (1 - (os.clock() - t) / duration))
+					o.Position = base + UDim2.fromOffset(math.random(-k, k), math.random(-k, k))
+					task.wait(0.03)
+				end
+				o.Position = base
+				shaking[o] = nil
+			end)
+		end
+	end
+end
+
+-- 数字をふわっと浮かせて消す。anchor の中心あたりに出す
+local function popNumber(textValue, color, anchor)
+	local pos = anchor.AbsolutePosition + anchor.AbsoluteSize / 2 - gui.AbsolutePosition
+	local label = make("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pos.X, pos.Y),
+		Size = UDim2.fromOffset(160, 50), BackgroundTransparency = 1, Font = FONT, TextSize = 44,
+		Text = textValue, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 60,
+	}, gui)
+	TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromOffset(pos.X, pos.Y - 60), TextTransparency = 1, TextStrokeTransparency = 1,
+	}):Play()
+	task.delay(1, function() label:Destroy() end)
+end
+
+-- 敵ウィンドウの名前を点滅させる
+local function blinkEnemy(times)
+	task.spawn(function()
+		for _ = 1, times do
+			enemyName.TextTransparency = 0.8
+			task.wait(0.06)
+			enemyName.TextTransparency = 0
+			task.wait(0.06)
+		end
+	end)
+end
+
+local FX = {}
+function FX.hitEnemy(fx)
+	blinkEnemy(3)
+	shake({ enemyWin }, 8, 0.25)
+	popNumber(tostring(fx.amount), WHITE, enemyWin)
+end
+function FX.fire(fx)
+	flash(Color3.fromRGB(255, 120, 30), 0.35, 0.5)
+	blinkEnemy(4)
+	shake({ enemyWin }, 10, 0.35)
+	popNumber(tostring(fx.amount), Color3.fromRGB(255, 170, 60), enemyWin)
+end
+function FX.hitPlayer(fx)
+	local heavy = fx.heavy
+	flash(Color3.fromRGB(200, 0, 0), heavy and 0.3 or 0.6, heavy and 0.5 or 0.3)
+	shake({ msgWin, cmdWin, enemyWin, hud }, heavy and 18 or 8, heavy and 0.5 or 0.25)
+	popNumber(tostring(fx.amount), Color3.fromRGB(255, 90, 90), hud)
+end
+function FX.heal(fx)
+	flash(Color3.fromRGB(80, 255, 120), 0.75, 0.4)
+	popNumber("+" .. fx.amount, Color3.fromRGB(120, 255, 140), hud)
+end
+function FX.charge()
+	-- 敵ウィンドウの枠が赤く脈打つ
+	task.spawn(function()
+		for _ = 1, 3 do
+			TweenService:Create(enemyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 80, 40), Thickness = 6 }):Play()
+			task.wait(0.15)
+			TweenService:Create(enemyStroke, TweenInfo.new(0.15), { Color = WHITE, Thickness = 3 }):Play()
+			task.wait(0.15)
+		end
+	end)
+	shake({ enemyWin }, 4, 0.9)
+end
+function FX.defeat()
+	TweenService:Create(enemyName, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+end
+
+local function playFx(fx)
+	local fn = fx and FX[fx.kind]
+	if not fn then return end
+	-- 検証用に、出した演出の回数を記録しておく
+	gui:SetAttribute("Fx_" .. fx.kind, (gui:GetAttribute("Fx_" .. fx.kind) or 0) + 1)
+	if fx.hp then
+		setEnemyHP(fx.hp / enemyMaxHP)
+	end
+	fn(fx)
+end
+
+-- メッセージを一行ずつ表示（最新4行を残す）。行は文字列か { text, fx }
 local lines = {}
 local function pushLines(newLines)
 	for _, l in ipairs(newLines) do
-		table.insert(lines, l)
+		local isTable = typeof(l) == "table"
+		table.insert(lines, isTable and l.text or l)
 		while #lines > 4 do table.remove(lines, 1) end
 		msgText.Text = table.concat(lines, "\n")
+		if isTable then playFx(l.fx) end
 		task.wait(MESSAGE_DELAY)
 	end
 end
@@ -317,6 +428,8 @@ BattleStart.OnClientEvent:Connect(function(info)
 		lines = {}
 		msgText.Text = ""
 		enemyName.Text = info.name
+		enemyName.TextTransparency = 0
+		enemyMaxHP = info.maxHP
 		enemyName.TextColor3 = info.boss and Color3.fromRGB(255, 120, 90) or WHITE
 		runBtn.TextColor3 = info.noRun and Color3.fromRGB(150, 150, 150) or WHITE
 		setEnemyHP(info.hp / info.maxHP)
@@ -333,10 +446,7 @@ end)
 
 BattleUpdate.OnClientEvent:Connect(function(data)
 	enqueue(function()
-		for i, l in ipairs(data.log) do
-			pushLines({ l })
-			if i == 1 then setEnemyHP(data.enemyHP / data.enemyMaxHP) end
-		end
+		pushLines(data.log)
 		setEnemyHP(data.enemyHP / data.enemyMaxHP)
 		if #data.log > 0 then setCommandsEnabled(true) end
 	end)

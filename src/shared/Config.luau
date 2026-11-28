@@ -39,6 +39,12 @@ Config.InnPrice = 10
 Config.ShopRange = 15   -- 店員からこの距離以内でないと買えない
 Config.AutoSaveInterval = 60 -- 自動保存の間隔（秒）
 
+-- 敵のうろつき（ボスは動かない）
+Config.WanderRadius = 12        -- 最初の位置からこの距離まで
+Config.WanderSpeed = 4          -- 歩く速さ（スタッド/秒）
+Config.WanderPause = { 2, 5 }   -- 立ち止まる秒数（最小, 最大）
+Config.WanderMaxZ = -12         -- これより北（村・スポーン側）には行かない
+
 -- クエスト（上から順に進む）。むらおさに話しかけて受注・報告する
 -- Target の敵を Count 体たおすと達成。報告すると報酬がもらえる
 Config.Quests = {

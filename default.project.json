@@ -46,6 +46,9 @@
       },
       "MapBuilder": {
         "$path": "src/server/MapBuilder.server.luau"
+      },
+      "EnemyWander": {
+        "$path": "src/server/EnemyWander.server.luau"
       }
     },
     "StarterPlayer": {
