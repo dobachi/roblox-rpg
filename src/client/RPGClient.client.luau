@@ -130,7 +130,7 @@ local function refreshHUD()
 	setHP(a("HP") / math.max(1, a("MaxHP")))
 	setMP(a("MP") / math.max(1, a("MaxMP")))
 	setEXP(a("Exp") / math.max(1, a("NextExp")))
-	invText.Text = ("%dG   やくそう×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
+	invText.Text = ("%dG   薬草×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
 		a("Atk") + a("EquipAtk"), a("Def") + a("EquipDef"))
 	-- フィールド用の1行バー
 	barTitle.Text = hudTitle.Text
@@ -160,13 +160,13 @@ local function refreshQuest()
 	local q = Config.Quests[idx]
 	local state = player:GetAttribute("QuestState")
 	if not q then
-		questText.Text = "クエスト：すべて クリア！"
+		questText.Text = "クエスト：すべてクリア！"
 	elseif state == "none" then
-		questText.Text = "むらおさに はなしかけよう"
+		questText.Text = "村長に話しかけよう"
 	elseif state == "active" then
 		questText.Text = ("クエスト：%s　%d/%d"):format(q.Title, player:GetAttribute("QuestCount") or 0, q.Count)
 	else
-		questText.Text = ("クエスト：%s\nたっせい！ むらおさに ほうこくしよう"):format(q.Title)
+		questText.Text = ("クエスト：%s\n達成！ 村長に報告しよう"):format(q.Title)
 	end
 	-- 戦闘画面が出ている間と、小さい画面でお店を開いている間は隠す（どちらも後で作るので、あれば見る）
 	local battleFrame = gui:FindFirstChild("Battle")
@@ -243,15 +243,15 @@ local function addCommand(order, label, cmd)
 	return b
 end
 
-addCommand(1, "たたかう", "attack")
+addCommand(1, "戦う", "attack")
 local fireBtn = addCommand(2, "ファイア", "fire")
-local herbBtn = addCommand(3, "やくそう", "herb")
-addCommand(4, "ぼうぎょ", "defend")
-local runBtn = addCommand(5, "にげる", "run")
+local herbBtn = addCommand(3, "薬草", "herb")
+addCommand(4, "防御", "defend")
+local runBtn = addCommand(5, "逃げる", "run")
 
 local function refreshHerbButton()
 	local herbs = displayStats and displayStats.Herbs or player:GetAttribute("Herbs") or 0
-	local label = ("やくそう ×%d"):format(herbs)
+	local label = ("薬草 ×%d"):format(herbs)
 	herbBtn:SetAttribute("Label", label)
 	herbBtn.Text = "  " .. label
 end
@@ -264,7 +264,8 @@ local noticeWin = window({
 	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
 	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 45, -- フェーズの一覧（40）より手前
 }, gui)
-make("UISizeConstraint", { MaxSize = Vector2.new(560, math.huge) }, noticeWin)
+-- 日本語は空白がなく単語の途中で折り返されるので、長いセリフは Config 側で改行を入れる（1行 25 文字まで）
+make("UISizeConstraint", { MaxSize = Vector2.new(640, math.huge) }, noticeWin)
 local noticeLabel = text({
 	Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 24, LineHeight = 1.2,
 	TextWrapped = true, Text = "",
@@ -289,7 +290,7 @@ Notice.OnClientEvent:Connect(showNotice)
 ---------------------------------------------------------------- 道具屋
 local shopWin = window({ Name = "Shop", Size = UDim2.fromOffset(420, 300), AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -16), Visible = false, ZIndex = 15 }, gui)
-local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "どうぐや" }, shopWin)
+local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "道具屋" }, shopWin)
 local shopClose = make("TextButton", { Size = UDim2.fromOffset(32, 30), Position = UDim2.new(1, -32, 0, 0),
 	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×" }, shopWin)
 local shopList = make("Frame", { Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38),
@@ -304,7 +305,7 @@ end
 shopClose.Activated:Connect(closeShop)
 
 local function refreshShopTitle()
-	shopTitle.Text = ("どうぐや　　もちきん %dG"):format(player:GetAttribute("Gold") or 0)
+	shopTitle.Text = ("道具屋　　所持金 %dG"):format(player:GetAttribute("Gold") or 0)
 end
 player:GetAttributeChangedSignal("Gold"):Connect(refreshShopTitle)
 
@@ -454,8 +455,8 @@ local function column(name, title, x, width)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	return list
 end
-local debugList = column("List", "どこから はじめる？", 0, 0.6)
-local actionList = column("Actions", "つよさ", 0.6, 0.4)
+local debugList = column("List", "どこから始める？", 0, 0.6)
+local actionList = column("Actions", "強さ", 0.6, 0.4)
 
 local function listButton(parent, order, name, label, color)
 	local b = make("TextButton", {
@@ -713,7 +714,7 @@ BattleStart.OnClientEvent:Connect(function(info)
 		battle.Visible = true
 		setChatVisible(false)
 		GuiService.TouchControlsEnabled = false -- スティックやジャンプボタンがコマンドに重ならないように
-		pushLines({ info.boss and (info.name .. "が たちはだかった！") or (info.name .. "が あらわれた！") })
+		pushLines({ info.boss and (info.name .. "が立ちはだかった！") or (info.name .. "が現れた！") })
 		setCommandsEnabled(true)
 	end)
 end)
@@ -859,7 +860,7 @@ local function playEnding(stats)
 	end
 	if waitOrCancel(E.LineInterval / 2) then return abort() end
 	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
-	addLine(("Lv %d　　たおした まもの %d ひき　　もちきん %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
+	addLine(("Lv %d　　倒した魔物 %d 匹　　所持金 %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
 		small and 16 or 22, Color3.fromRGB(255, 220, 120))
 	if waitOrCancel(E.LineInterval) then return abort() end
 	addLine("〜 おしまい 〜", small and 28 or 44)
@@ -869,7 +870,7 @@ local function playEnding(stats)
 	order += 1
 	local btn = make("TextButton", {
 		Name = "Continue", LayoutOrder = order, Size = UDim2.fromOffset(220, 48), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
-		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "つづける", AutoButtonColor = true,
+		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "続ける", AutoButtonColor = true,
 	}, body)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, btn)
 	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)

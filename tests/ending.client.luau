@@ -31,8 +31,8 @@ for _, d in ipairs(eg.Body:GetChildren()) do
 	end
 end
 local joined = table.concat(texts, "|")
-check("E4 order: story → stats → おしまい → button", joined:find("たおれ", 1, true) and joined:find("たおした まもの", 1, true)
-	and joined:find("おしまい", 1, true) and texts[#texts] == "つづける", joined)
+check("E4 order: story → stats → おしまい → button", joined:find("倒れ", 1, true) and joined:find("倒した魔物", 1, true)
+	and joined:find("おしまい", 1, true) and texts[#texts] == "続ける", joined)
 check("E5 text fits", #bad == 0, table.concat(bad, " / "))
 check("E5 inside screen", #outside == 0, table.concat(outside, " / "))
 check("E5 button >= 44px", eg.Body.Continue.AbsoluteSize.Y >= 44)

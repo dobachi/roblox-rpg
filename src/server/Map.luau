@@ -136,7 +136,7 @@ local function buildScenery()
 		Size = Vector3.new(5, 2.4, 0.3), Position = Vector3.new(6, 4.2, -8),
 		Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.Wood,
 	})
-	signText(board, Enum.NormalId.Back, "この先 モンスター出没注意", Color3.new(1, 1, 1), Enum.SurfaceGuiSizingMode.FixedSize)
+	signText(board, Enum.NormalId.Back, "この先、モンスター出没注意", Color3.new(1, 1, 1), Enum.SurfaceGuiSizingMode.FixedSize)
 	part(f, "SignPost", {
 		Size = Vector3.new(0.5, 4, 0.5), Position = Vector3.new(6, 2, -8),
 		Color = C.Wood, Material = Enum.Material.Wood,
@@ -219,11 +219,11 @@ end
 local function buildVillage()
 	local f = Instance.new("Folder")
 	f.Name = "Village"
-	house(f, "ShopHouse", -16, "どうぐや", Color3.fromRGB(190, 150, 100), Color3.fromRGB(150, 50, 40))
-	house(f, "InnHouse", 16, "やどや", Color3.fromRGB(200, 180, 140), Color3.fromRGB(50, 80, 150))
-	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "どうぐや", "話す", Color3.fromRGB(60, 120, 60))
-	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "やどや", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
-	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "むらおさ", "話す", Color3.fromRGB(98, 37, 209))
+	house(f, "ShopHouse", -16, "道具屋", Color3.fromRGB(190, 150, 100), Color3.fromRGB(150, 50, 40))
+	house(f, "InnHouse", 16, "宿屋", Color3.fromRGB(200, 180, 140), Color3.fromRGB(50, 80, 150))
+	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "道具屋", "話す", Color3.fromRGB(60, 120, 60))
+	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "宿屋", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
+	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "村長", "話す", Color3.fromRGB(98, 37, 209))
 	part(elder, "Beard", { Size = Vector3.new(1, 0.8, 0.3), Position = Vector3.new(0, 4.55, 32.5),
 		Color = Color3.fromRGB(248, 248, 248), CanCollide = false })
 	part(elder, "Staff", { Size = Vector3.new(0.3, 5, 0.3), Position = Vector3.new(1.9, 4, 32.8),

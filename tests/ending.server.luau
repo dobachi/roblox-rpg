@@ -1,5 +1,5 @@
 -- タスク6（ボス撃破の演出とエンディング）の検証・前半（Server で実行）
--- ボスを一撃で倒し、崩れ落ちを観察してから、むらおさに報告してエンディングを始める。
+-- ボスを一撃で倒し、崩れ落ちを観察してから、村長に報告してエンディングを始める。
 -- client_driver.luau を先に Client で実行しておく。続けて ending.client.luau を Client で実行する
 local T = game.ServerStorage:WaitForChild("RPGTest", 10)
 local p = game.Players:GetPlayers()[1]

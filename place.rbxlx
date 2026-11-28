@@ -1416,7 +1416,7 @@ local function refreshHUD()
 	setHP(a("HP") / math.max(1, a("MaxHP")))
 	setMP(a("MP") / math.max(1, a("MaxMP")))
 	setEXP(a("Exp") / math.max(1, a("NextExp")))
-	invText.Text = ("%dG   やくそう×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
+	invText.Text = ("%dG   薬草×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
 		a("Atk") + a("EquipAtk"), a("Def") + a("EquipDef"))
 	-- フィールド用の1行バー
 	barTitle.Text = hudTitle.Text
@@ -1446,13 +1446,13 @@ local function refreshQuest()
 	local q = Config.Quests[idx]
 	local state = player:GetAttribute("QuestState")
 	if not q then
-		questText.Text = "クエスト：すべて クリア！"
+		questText.Text = "クエスト：すべてクリア！"
 	elseif state == "none" then
-		questText.Text = "むらおさに はなしかけよう"
+		questText.Text = "村長に話しかけよう"
 	elseif state == "active" then
 		questText.Text = ("クエスト：%s　%d/%d"):format(q.Title, player:GetAttribute("QuestCount") or 0, q.Count)
 	else
-		questText.Text = ("クエスト：%s\nたっせい！ むらおさに ほうこくしよう"):format(q.Title)
+		questText.Text = ("クエスト：%s\n達成！ 村長に報告しよう"):format(q.Title)
 	end
 	-- 戦闘画面が出ている間と、小さい画面でお店を開いている間は隠す（どちらも後で作るので、あれば見る）
 	local battleFrame = gui:FindFirstChild("Battle")
@@ -1529,15 +1529,15 @@ local function addCommand(order, label, cmd)
 	return b
 end
 
-addCommand(1, "たたかう", "attack")
+addCommand(1, "戦う", "attack")
 local fireBtn = addCommand(2, "ファイア", "fire")
-local herbBtn = addCommand(3, "やくそう", "herb")
-addCommand(4, "ぼうぎょ", "defend")
-local runBtn = addCommand(5, "にげる", "run")
+local herbBtn = addCommand(3, "薬草", "herb")
+addCommand(4, "防御", "defend")
+local runBtn = addCommand(5, "逃げる", "run")
 
 local function refreshHerbButton()
 	local herbs = displayStats and displayStats.Herbs or player:GetAttribute("Herbs") or 0
-	local label = ("やくそう ×%d"):format(herbs)
+	local label = ("薬草 ×%d"):format(herbs)
 	herbBtn:SetAttribute("Label", label)
 	herbBtn.Text = "  " .. label
 end
@@ -1550,7 +1550,8 @@ local noticeWin = window({
 	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
 	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 45, -- フェーズの一覧（40）より手前
 }, gui)
-make("UISizeConstraint", { MaxSize = Vector2.new(560, math.huge) }, noticeWin)
+-- 日本語は空白がなく単語の途中で折り返されるので、長いセリフは Config 側で改行を入れる（1行 25 文字まで）
+make("UISizeConstraint", { MaxSize = Vector2.new(640, math.huge) }, noticeWin)
 local noticeLabel = text({
 	Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 24, LineHeight = 1.2,
 	TextWrapped = true, Text = "",
@@ -1575,7 +1576,7 @@ Notice.OnClientEvent:Connect(showNotice)
 ---------------------------------------------------------------- 道具屋
 local shopWin = window({ Name = "Shop", Size = UDim2.fromOffset(420, 300), AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -16), Visible = false, ZIndex = 15 }, gui)
-local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "どうぐや" }, shopWin)
+local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "道具屋" }, shopWin)
 local shopClose = make("TextButton", { Size = UDim2.fromOffset(32, 30), Position = UDim2.new(1, -32, 0, 0),
 	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×" }, shopWin)
 local shopList = make("Frame", { Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38),
@@ -1590,7 +1591,7 @@ end
 shopClose.Activated:Connect(closeShop)
 
 local function refreshShopTitle()
-	shopTitle.Text = ("どうぐや　　もちきん %dG"):format(player:GetAttribute("Gold") or 0)
+	shopTitle.Text = ("道具屋　　所持金 %dG"):format(player:GetAttribute("Gold") or 0)
 end
 player:GetAttributeChangedSignal("Gold"):Connect(refreshShopTitle)
 
@@ -1740,8 +1741,8 @@ local function column(name, title, x, width)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	return list
 end
-local debugList = column("List", "どこから はじめる？", 0, 0.6)
-local actionList = column("Actions", "つよさ", 0.6, 0.4)
+local debugList = column("List", "どこから始める？", 0, 0.6)
+local actionList = column("Actions", "強さ", 0.6, 0.4)
 
 local function listButton(parent, order, name, label, color)
 	local b = make("TextButton", {
@@ -1999,7 +2000,7 @@ BattleStart.OnClientEvent:Connect(function(info)
 		battle.Visible = true
 		setChatVisible(false)
 		GuiService.TouchControlsEnabled = false -- スティックやジャンプボタンがコマンドに重ならないように
-		pushLines({ info.boss and (info.name .. "が たちはだかった！") or (info.name .. "が あらわれた！") })
+		pushLines({ info.boss and (info.name .. "が立ちはだかった！") or (info.name .. "が現れた！") })
 		setCommandsEnabled(true)
 	end)
 end)
@@ -2145,7 +2146,7 @@ local function playEnding(stats)
 	end
 	if waitOrCancel(E.LineInterval / 2) then return abort() end
 	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
-	addLine(("Lv %d　　たおした まもの %d ひき　　もちきん %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
+	addLine(("Lv %d　　倒した魔物 %d 匹　　所持金 %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
 		small and 16 or 22, Color3.fromRGB(255, 220, 120))
 	if waitOrCancel(E.LineInterval) then return abort() end
 	addLine("〜 おしまい 〜", small and 28 or 44)
@@ -2155,7 +2156,7 @@ local function playEnding(stats)
 	order += 1
 	local btn = make("TextButton", {
 		Name = "Continue", LayoutOrder = order, Size = UDim2.fromOffset(220, 48), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
-		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "つづける", AutoButtonColor = true,
+		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "続ける", AutoButtonColor = true,
 	}, body)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, btn)
 	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
@@ -3018,10 +3019,10 @@ Config.RegenRate = 0.05      -- 1回の回復量（最大HP/MPに対する割合
 -- 道具屋の品ぞろえ（表示順）
 -- kind = "herb": 所持数が増える / kind = "weapon" or "shield": 買うとその場で装備を置き換える
 Config.ShopItems = {
-	{ Id = "Herb", Name = "やくそう", Price = 8, Kind = "herb", Desc = "HPを 20 かいふく" },
-	{ Id = "CopperSword", Name = "どうのつるぎ", Price = 30, Kind = "weapon", Atk = 4, Desc = "こうげき +4" },
-	{ Id = "IronSword", Name = "てつのつるぎ", Price = 90, Kind = "weapon", Atk = 9, Desc = "こうげき +9" },
-	{ Id = "WoodShield", Name = "きのたて", Price = 25, Kind = "shield", Def = 3, Desc = "ぼうぎょ +3" },
+	{ Id = "Herb", Name = "薬草", Price = 8, Kind = "herb", Desc = "HPを20回復" },
+	{ Id = "CopperSword", Name = "銅の剣", Price = 30, Kind = "weapon", Atk = 4, Desc = "攻撃 +4" },
+	{ Id = "IronSword", Name = "鉄の剣", Price = 90, Kind = "weapon", Atk = 9, Desc = "攻撃 +9" },
+	{ Id = "WoodShield", Name = "木の盾", Price = 25, Kind = "shield", Def = 3, Desc = "防御 +3" },
 }
 Config.HerbHeal = 20
 Config.MaxHerbs = 9
@@ -3039,21 +3040,21 @@ Config.WanderMaxZ = -12         -- これより北（村・スポーン側）に
 -- Target の敵を Count 体たおすと達成。報告すると報酬がもらえる
 Config.Quests = {
 	{
-		Id = "GoblinHunt", Title = "ゴブリンたいじ", Target = "Goblin", Count = 3,
+		Id = "GoblinHunt", Title = "ゴブリン退治", Target = "Goblin", Count = 3,
 		RewardExp = 30, RewardGold = 50,
-		Offer = "むらおさ「みなみの そうげんに ゴブリンが ふえて こまっておる。\n3びき たいじ してきては くれんか？」",
-		Progress = "むらおさ「ゴブリンは みなみの そうげんに おる。たのんだぞ。」",
-		Done = "むらおさ「おお、ゴブリンを たいじ してくれたか！ これは おれいじゃ。」",
+		Offer = "村長「南の草原でゴブリンが増えて困っておる。\n3匹退治してきてはくれんか？」",
+		Progress = "村長「ゴブリンは南の草原におる。頼んだぞ。」",
+		Done = "村長「おお、ゴブリンを退治してくれたか！\nこれはお礼じゃ。」",
 	},
 	{
-		Id = "KingHunt", Title = "ゴブリンキングを たおせ", Target = "GoblinKing", Count = 1,
+		Id = "KingHunt", Title = "ゴブリンキングを倒せ", Target = "GoblinKing", Count = 1,
 		RewardExp = 0, RewardGold = 300,
-		Offer = "むらおさ「ゴブリンたちを たばねる ゴブリンキングが みちの さきの どうくつに おる。\nやつは ちからを ためて おそろしい いちげきを はなつ。ためたら みを まもるのじゃ。」",
-		Progress = "むらおさ「ゴブリンキングは みちを まっすぐ みなみに すすんだ さきじゃ。\nにげることは できんぞ。じゅんびを おこたるな。」",
-		Done = "むらおさ「なんと、ゴブリンキングを たおしたのか！ そなたこそ まことの ゆうしゃじゃ！」",
+		Offer = "村長「ゴブリンたちを束ねるゴブリンキングが、\n道の先の古い祭壇におる。\nやつは力をためて恐ろしい一撃を放つ。\nためたら身を守るのじゃ。」",
+		Progress = "村長「ゴブリンキングは、\n道をまっすぐ南に進んだ先じゃ。\n逃げることはできんぞ。準備を怠るな。」",
+		Done = "村長「なんと、ゴブリンキングを倒したのか！\nそなたこそ真の勇者じゃ！」",
 	},
 }
-Config.QuestAllDone = "むらおさ「そなたの おかげで むらは へいわに なった。ありがとう。」"
+Config.QuestAllDone = "村長「そなたのおかげで村は平和になった。\nありがとう。」"
 
 -- エンディング（最後のクエストを報告したときに1回だけ流れる）
 Config.Ending = {
@@ -3061,11 +3062,11 @@ Config.Ending = {
 	FadeTime = 2,       -- 画面が暗くなるまでの秒数
 	LineInterval = 1.8, -- 文章を1行ずつ出す間隔（秒）
 	Lines = {
-		"ゴブリンキングは たおれ、",
-		"そうげんに しずけさが もどった。",
+		"ゴブリンキングは倒れ、",
+		"草原に静けさが戻った。",
 		"",
-		"むらびとたちは ゆうしゃの なを たたえ、",
-		"その ものがたりを いつまでも かたりついだという。",
+		"村人たちは勇者の名をたたえ、",
+		"その物語をいつまでも語り継いだという。",
 	},
 	Timeout = 180,      -- 「つづける」が押されなくても、この秒数で動けるように戻す
 }
@@ -3090,10 +3091,10 @@ Config.Debug = {
 		{ Id = "start", Name = "1. はじめから",
 			Level = 1, Gold = 0, Herbs = 0, Quest = "GoblinHunt", QuestState = "none",
 			Position = Vector3.new(0, 4, 0) },
-		{ Id = "goblinHunt", Name = "2. ゴブリンたいじ（受注直後）",
+		{ Id = "goblinHunt", Name = "2. ゴブリン退治（受注直後）",
 			Level = 3, Gold = 40, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "active",
 			Kills = 6, Position = Vector3.new(0, 4, -60) },
-		{ Id = "goblinReport", Name = "3. ゴブリンたいじ（報告前）",
+		{ Id = "goblinReport", Name = "3. ゴブリン退治（報告前）",
 			Level = 4, Gold = 70, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "ready", QuestCount = 3,
 			Kills = 10, Position = Vector3.new(0, 4, 26) },
 		{ Id = "kingHunt", Name = "4. ゴブリンキング（受注直後）",
@@ -3111,10 +3112,10 @@ Config.Debug = {
 	},
 	-- テスト用のステータス操作（フェーズの一覧の下に出る）。使った後は保存しない
 	Actions = {
-		{ Id = "boost", Name = "さいきょうにする" },
-		{ Id = "heal", Name = "ぜんかいふく" },
+		{ Id = "boost", Name = "最強にする" },
+		{ Id = "heal", Name = "全回復" },
 		{ Id = "levelUp", Name = "レベルアップ" },
-		{ Id = "rich", Name = "おかね・やくそう" },
+		{ Id = "rich", Name = "お金・薬草" },
 	},
 	Boost = { MaxHP = 999, MaxMP = 99, Atk = 99, Def = 99 }, -- 「さいきょうにする」の値（レベルや装備の分はそのまま）
 }
@@ -3295,7 +3296,7 @@ local function loadPlayer(player)
 	if not ok then
 		-- 読めなかったときは保存もしない（空のデータで上書きしないため）
 		warn(("[RPG] %s のデータを読めませんでした: %s"):format(player.Name, tostring(data)))
-		Notice:FireClient(player, "セーブデータを よみこめませんでした。\nこのまま あそぶと きろくは のこりません。")
+		Notice:FireClient(player, "セーブデータを読み込めませんでした。\nこのまま遊ぶと記録は残りません。")
 		return
 	end
 	if data then
@@ -3336,7 +3337,7 @@ local function addExp(player, amount, log)
 		end
 		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-		table.insert(log, ("レベルが %d に あがった！"):format(level))
+		table.insert(log, ("レベルが %d に上がった！"):format(level))
 	end
 	player:SetAttribute("Level", level)
 	player:SetAttribute("Exp", exp)
@@ -3481,9 +3482,9 @@ local function endBattle(player, result, log)
 		local gold = player:GetAttribute("Gold")
 		if gold > 0 then
 			setGold(player, math.floor(gold / 2))
-			table.insert(log, "おかねが はんぶんに なってしまった……")
+			table.insert(log, "お金が半分になってしまった……")
 		end
-		table.insert(log, "めのまえが まっくらに なった……")
+		table.insert(log, "目の前が真っ暗になった……")
 		player:SetAttribute("Downed", true)
 		local wait = #log * Config.MessageDelay + Config.ReviveDelay
 		cooldown[player] = os.clock() + wait + Config.BattleCooldown
@@ -3523,7 +3524,7 @@ local function startBattle(player, enemy)
 	if def.RequiresQuest and not questUnlocked(player, def.RequiresQuest) then
 		if (noticeCooldown[player] or 0) < os.clock() then
 			noticeCooldown[player] = os.clock() + 4
-			Notice:FireClient(player, "ただならぬ けはいを かんじる……\nいまは ちかづかない ほうが よさそうだ。")
+			Notice:FireClient(player, "ただならぬ気配を感じる……\n今は近づかないほうがよさそうだ。")
 		end
 		return
 	end
@@ -3594,25 +3595,25 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		local dmg = roll(totalAtk(player) - def.Def / 2)
 		bt.hp -= dmg
 		-- ログの行は文字列か { text, fx }。fx はその行を表示するときにクライアントが出す演出
-		table.insert(log, { text = ("%sの こうげき！ %sに %dの ダメージ！"):format(name, def.DisplayName, dmg),
+		table.insert(log, { text = ("%sの攻撃！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
 			fx = { kind = "hitEnemy", amount = dmg, hp = math.max(bt.hp, 0) } })
 	elseif cmd == "fire" then
 		local mp = player:GetAttribute("MP")
 		if mp < Config.FireCost then
 			-- MP不足はターンを消費しない
-			sendUpdate(player, bt, { "MPが たりない！" })
+			sendUpdate(player, bt, { "MPが足りない！" })
 			bt.busy = false
 			return
 		end
 		player:SetAttribute("MP", mp - Config.FireCost)
 		local dmg = roll(6 + player:GetAttribute("Level") * 3) -- 魔法は防御無視
 		bt.hp -= dmg
-		table.insert(log, { text = ("%sは ファイアを となえた！ %sに %dの ダメージ！"):format(name, def.DisplayName, dmg),
+		table.insert(log, { text = ("%sはファイアを唱えた！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
 			fx = { kind = "fire", amount = dmg, hp = math.max(bt.hp, 0) } })
 	elseif cmd == "herb" then
 		local herbs = player:GetAttribute("Herbs")
 		if herbs <= 0 then
-			sendUpdate(player, bt, { "やくそうを もっていない！" })
+			sendUpdate(player, bt, { "薬草を持っていない！" })
 			bt.busy = false
 			return
 		end
@@ -3620,23 +3621,23 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		local before = player:GetAttribute("HP")
 		local after = math.min(player:GetAttribute("MaxHP"), before + Config.HerbHeal)
 		player:SetAttribute("HP", after)
-		table.insert(log, { text = ("%sは やくそうを つかった！ HPが %d かいふくした！"):format(name, after - before),
+		table.insert(log, { text = ("%sは薬草を使った！ HPが %d 回復した！"):format(name, after - before),
 			fx = { kind = "heal", amount = after - before } })
 	elseif cmd == "defend" then
 		defending = true
-		table.insert(log, ("%sは みを まもっている。"):format(name))
+		table.insert(log, ("%sは身を守っている。"):format(name))
 	elseif cmd == "run" then
 		if def.NoRun then
 			-- ボスからは逃げられない（ターンは消費しない）
-			sendUpdate(player, bt, { "ボスからは にげられない！" })
+			sendUpdate(player, bt, { "ボスからは逃げられない！" })
 			bt.busy = false
 			return
 		end
 		if math.random() < Config.RunChance then
-			endBattle(player, "run", { ("%sは にげだした！"):format(name), "うまく にげきれた！" })
+			endBattle(player, "run", { ("%sは逃げ出した！"):format(name), "うまく逃げきれた！" })
 			return
 		end
-		table.insert(log, "しかし まわりこまれてしまった！")
+		table.insert(log, "しかし回り込まれてしまった！")
 	else
 		bt.busy = false
 		return
@@ -3647,21 +3648,21 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	-- 敵を倒した？
 	if bt.hp <= 0 then
 		if def.Boss then
-			table.insert(log, { text = ("%sは くずれおちた……！"):format(def.DisplayName), fx = { kind = "defeat", boss = true } })
+			table.insert(log, { text = ("%sは崩れ落ちた……！"):format(def.DisplayName), fx = { kind = "defeat", boss = true } })
 		else
-			table.insert(log, { text = ("%sを たおした！"):format(def.DisplayName), fx = { kind = "defeat" } })
+			table.insert(log, { text = ("%sを倒した！"):format(def.DisplayName), fx = { kind = "defeat" } })
 		end
 		stamp(log, player) -- 経験値やお金が増える前の数値
 		-- 「けいけんち」の行では経験値のバーだけ進める（レベルが上がる場合は満タンで止める）。
 		-- HP の全回復やレベルの表示は「レベルが あがった」の行で変わる
 		local st = snapshot(player)
 		st.Exp = math.min(st.Exp + def.Exp, st.NextExp)
-		table.insert(log, { text = ("けいけんちを %d かくとく！"):format(def.Exp), st = st })
+		table.insert(log, { text = ("経験値を %d 獲得！"):format(def.Exp), st = st })
 		if def.Gold and def.Gold > 0 then
 			setGold(player, player:GetAttribute("Gold") + def.Gold)
 			local st2 = table.clone(st)
 			st2.Gold = player:GetAttribute("Gold")
-			table.insert(log, { text = ("%d ゴールドを てにいれた！"):format(def.Gold), st = st2 })
+			table.insert(log, { text = ("%d ゴールドを手に入れた！"):format(def.Gold), st = st2 })
 		end
 		addExp(player, def.Exp, log) -- レベルアップの行は、あとで上がった後の数値が付く
 		player:SetAttribute("Kills", player:GetAttribute("Kills") + 1)
@@ -3672,7 +3673,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 			player:SetAttribute("QuestCount", count)
 			if count >= q.Count then
 				player:SetAttribute("QuestState", "ready")
-				table.insert(log, ("クエスト「%s」たっせい！ むらおさに ほうこくしよう。"):format(q.Title))
+				table.insert(log, ("クエスト「%s」達成！ 村長に報告しよう。"):format(q.Title))
 			end
 		end
 		sendUpdate(player, bt, {})
@@ -3686,14 +3687,14 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	if def.ChargeEvery and not bt.charged and bt.turn % def.ChargeEvery == 0 then
 		-- ちからを ためる（このターンは攻撃しない）。次のターンに強攻撃
 		bt.charged = true
-		table.insert(log, { text = ("%sは ちからを ためている……！"):format(def.DisplayName), fx = { kind = "charge" } })
+		table.insert(log, { text = ("%sは力をためている……！"):format(def.DisplayName), fx = { kind = "charge" } })
 		stamp(log, player)
 	else
 		local power = 1
 		if bt.charged then
 			bt.charged = false
 			power = def.ChargePower or 2
-			table.insert(log, ("%sの つうこんの いちげき！"):format(def.DisplayName))
+			table.insert(log, ("%sの痛恨の一撃！"):format(def.DisplayName))
 			stamp(log, player) -- ダメージを受ける前の数値
 		end
 		local dmg = roll(def.Atk * power - totalDef(player) / 2)
@@ -3702,12 +3703,12 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		end
 		hp = math.max(0, hp - dmg)
 		player:SetAttribute("HP", hp)
-		table.insert(log, { text = ("%sの こうげき！ %sは %dの ダメージを うけた！"):format(def.DisplayName, name, dmg),
+		table.insert(log, { text = ("%sの攻撃！ %sは %d のダメージを受けた！"):format(def.DisplayName, name, dmg),
 			fx = { kind = "hitPlayer", amount = dmg, heavy = power > 1 } })
 	end
 
 	if hp <= 0 then
-		table.insert(log, ("%sは ちからつきた……"):format(name))
+		table.insert(log, ("%sは力尽きた……"):format(name))
 		stamp(log, player) -- お金が減る前の数値
 		sendUpdate(player, bt, {})
 		endBattle(player, "lose", log)
@@ -3747,55 +3748,55 @@ ShopBuy.OnServerEvent:Connect(function(player, itemId)
 	local item = itemsById[itemId]
 	if not item then return end
 	if not isNear(player, shopkeeper) then
-		Notice:FireClient(player, "みせから はなれすぎている。")
+		Notice:FireClient(player, "店から離れすぎている。")
 		return
 	end
 	local gold = player:GetAttribute("Gold")
 
 	if item.Kind == "herb" and player:GetAttribute("Herbs") >= Config.MaxHerbs then
-		Notice:FireClient(player, ("やくそうは %dこまでしか もてない。"):format(Config.MaxHerbs))
+		Notice:FireClient(player, ("薬草は %d 個までしか持てない。"):format(Config.MaxHerbs))
 		return
 	end
 	if item.Kind == "weapon" and player:GetAttribute("Weapon") == item.Id
 		or item.Kind == "shield" and player:GetAttribute("Shield") == item.Id then
-		Notice:FireClient(player, ("%sは もう そうびしている。"):format(item.Name))
+		Notice:FireClient(player, ("%sはもう装備している。"):format(item.Name))
 		return
 	end
 	if gold < item.Price then
-		Notice:FireClient(player, "おかねが たりない！")
+		Notice:FireClient(player, "お金が足りない！")
 		return
 	end
 
 	setGold(player, gold - item.Price)
 	if item.Kind == "herb" then
 		player:SetAttribute("Herbs", player:GetAttribute("Herbs") + 1)
-		Notice:FireClient(player, "やくそうを かった。")
+		Notice:FireClient(player, "薬草を買った。")
 	elseif item.Kind == "weapon" then
 		player:SetAttribute("Weapon", item.Id)
 		player:SetAttribute("EquipAtk", item.Atk)
-		Notice:FireClient(player, ("%sを そうびした！"):format(item.Name))
+		Notice:FireClient(player, ("%sを装備した！"):format(item.Name))
 	elseif item.Kind == "shield" then
 		player:SetAttribute("Shield", item.Id)
 		player:SetAttribute("EquipDef", item.Def)
-		Notice:FireClient(player, ("%sを そうびした！"):format(item.Name))
+		Notice:FireClient(player, ("%sを装備した！"):format(item.Name))
 	end
 end)
 
 innkeeper.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(function(player)
 	if battles[player] then return end
 	if player:GetAttribute("HP") >= player:GetAttribute("MaxHP") and player:GetAttribute("MP") >= player:GetAttribute("MaxMP") then
-		Notice:FireClient(player, "いまは つかれていないようだ。")
+		Notice:FireClient(player, "今は疲れていないようだ。")
 		return
 	end
 	local gold = player:GetAttribute("Gold")
 	if gold < Config.InnPrice then
-		Notice:FireClient(player, ("ひとばん %dゴールドです。\nおかねが たりないようですね。"):format(Config.InnPrice))
+		Notice:FireClient(player, ("一晩 %d ゴールドです。\nお金が足りないようですね。"):format(Config.InnPrice))
 		return
 	end
 	setGold(player, gold - Config.InnPrice)
 	player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 	player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-	Notice:FireClient(player, "おやすみなさい……\nHPとMPが ぜんかいふくした！")
+	Notice:FireClient(player, "おやすみなさい……\nHPとMPが全回復した！")
 end)
 
 ---------------------------------------------------------------- むらおさ（クエスト）
@@ -3839,24 +3840,24 @@ local function talkToElder(player)
 	if state == "none" then
 		player:SetAttribute("QuestCount", 0)
 		player:SetAttribute("QuestState", "active")
-		Notice:FireClient(player, q.Offer .. ("\n\nクエスト「%s」を うけた！"):format(q.Title))
+		Notice:FireClient(player, q.Offer .. ("\n\nクエスト「%s」を受けた！"):format(q.Title))
 	elseif state == "active" then
 		Notice:FireClient(player, q.Progress .. ("\n（%s　%d/%d）"):format(q.Title, player:GetAttribute("QuestCount"), q.Count))
 	elseif state == "ready" then
 		local msg = { q.Done }
 		if q.RewardGold > 0 then
 			setGold(player, player:GetAttribute("Gold") + q.RewardGold)
-			table.insert(msg, ("%d ゴールドを もらった！"):format(q.RewardGold))
+			table.insert(msg, ("%d ゴールドをもらった！"):format(q.RewardGold))
 		end
 		if q.RewardExp > 0 then
-			table.insert(msg, ("けいけんちを %d もらった！"):format(q.RewardExp))
+			table.insert(msg, ("経験値を %d もらった！"):format(q.RewardExp))
 			addExp(player, q.RewardExp, msg)
 		end
 		player:SetAttribute("QuestIndex", idx + 1)
 		player:SetAttribute("QuestState", "none")
 		player:SetAttribute("QuestCount", 0)
 		if Config.Quests[idx + 1] then
-			table.insert(msg, "（もういちど はなしかけてみよう）")
+			table.insert(msg, "（もう一度話しかけてみよう）")
 		end
 		Notice:FireClient(player, table.concat(msg, "\n"))
 		-- 最後のクエストを初めて報告したらエンディング
@@ -3881,7 +3882,7 @@ local function applyPhase(player, phaseId)
 	if not ph then return false end
 	-- 戦闘中・エンディング中・全滅の復活待ちを片づける
 	if battles[player] then
-		endBattle(player, "run", { "（デバッグ）フェーズを きりかえた。" })
+		endBattle(player, "run", { "（デバッグ）フェーズを切り替えた。" })
 	end
 	player:SetAttribute("InEnding", false)
 	player:SetAttribute("Downed", false)
@@ -3913,7 +3914,7 @@ local function applyPhase(player, phaseId)
 		root.Anchored = false
 		char:PivotTo(CFrame.new(ph.Position))
 	end
-	Notice:FireClient(player, ("（デバッグ）「%s」から はじめます。\nこの あいだは セーブされません。"):format(ph.Name))
+	Notice:FireClient(player, ("（デバッグ）\n「%s」から始めます。\nこの間はセーブされません。"):format(ph.Name))
 	return true
 end
 
@@ -3928,11 +3929,11 @@ local function applyDebugAction(player, actionId)
 		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
 		local b = Config.Debug.Boost
-		msg = ("さいきょうに なった！（HP %d・MP %d・こうげき %d・ぼうぎょ %d）"):format(b.MaxHP, b.MaxMP, b.Atk, b.Def)
+		msg = ("最強になった！\nHP %d・MP %d・攻撃 %d・防御 %d"):format(b.MaxHP, b.MaxMP, b.Atk, b.Def)
 	elseif actionId == "heal" then
 		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-		msg = "HPと MPが ぜんかいふくした！"
+		msg = "HPとMPが全回復した！"
 	elseif actionId == "levelUp" then
 		local lines = {}
 		addExp(player, Config.ExpToNext(player:GetAttribute("Level")) - player:GetAttribute("Exp"), lines)
@@ -3940,12 +3941,12 @@ local function applyDebugAction(player, actionId)
 	elseif actionId == "rich" then
 		setGold(player, player:GetAttribute("Gold") + 1000)
 		player:SetAttribute("Herbs", Config.MaxHerbs)
-		msg = ("おかねを 1000G、やくそうを %dこ もらった！"):format(Config.MaxHerbs)
+		msg = ("お金を1000G、薬草を %d 個もらった！"):format(Config.MaxHerbs)
 	else
 		return false
 	end
 	player:SetAttribute("DebugSession", true)
-	Notice:FireClient(player, "（デバッグ）" .. msg .. "\nこの あいだは セーブされません。")
+	Notice:FireClient(player, "（デバッグ）\n" .. msg .. "\nこの間はセーブされません。")
 	return true
 end
 
@@ -3973,7 +3974,7 @@ local function onPlayerAdded(player)
 	player.CharacterAdded:Connect(function()
 		-- 戦闘中にリセットしたら戦闘は終了扱い
 		if battles[player] then
-			endBattle(player, "run", { "せんとうが 中断された。" })
+			endBattle(player, "run", { "戦闘が中断された。" })
 		end
 	end)
 end
@@ -4387,7 +4388,7 @@ local function buildScenery()
 		Size = Vector3.new(5, 2.4, 0.3), Position = Vector3.new(6, 4.2, -8),
 		Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.Wood,
 	})
-	signText(board, Enum.NormalId.Back, "この先 モンスター出没注意", Color3.new(1, 1, 1), Enum.SurfaceGuiSizingMode.FixedSize)
+	signText(board, Enum.NormalId.Back, "この先、モンスター出没注意", Color3.new(1, 1, 1), Enum.SurfaceGuiSizingMode.FixedSize)
 	part(f, "SignPost", {
 		Size = Vector3.new(0.5, 4, 0.5), Position = Vector3.new(6, 2, -8),
 		Color = C.Wood, Material = Enum.Material.Wood,
@@ -4470,11 +4471,11 @@ end
 local function buildVillage()
 	local f = Instance.new("Folder")
 	f.Name = "Village"
-	house(f, "ShopHouse", -16, "どうぐや", Color3.fromRGB(190, 150, 100), Color3.fromRGB(150, 50, 40))
-	house(f, "InnHouse", 16, "やどや", Color3.fromRGB(200, 180, 140), Color3.fromRGB(50, 80, 150))
-	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "どうぐや", "話す", Color3.fromRGB(60, 120, 60))
-	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "やどや", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
-	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "むらおさ", "話す", Color3.fromRGB(98, 37, 209))
+	house(f, "ShopHouse", -16, "道具屋", Color3.fromRGB(190, 150, 100), Color3.fromRGB(150, 50, 40))
+	house(f, "InnHouse", 16, "宿屋", Color3.fromRGB(200, 180, 140), Color3.fromRGB(50, 80, 150))
+	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "道具屋", "話す", Color3.fromRGB(60, 120, 60))
+	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "宿屋", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
+	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "村長", "話す", Color3.fromRGB(98, 37, 209))
 	part(elder, "Beard", { Size = Vector3.new(1, 0.8, 0.3), Position = Vector3.new(0, 4.55, 32.5),
 		Color = Color3.fromRGB(248, 248, 248), CanCollide = false })
 	part(elder, "Staff", { Size = Vector3.new(0.3, 5, 0.3), Position = Vector3.new(1.9, 4, 32.8),
