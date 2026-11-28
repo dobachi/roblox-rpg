@@ -46,7 +46,7 @@ return function(H)
 	H.hook("setItem", { id = "CopperSword", n = 1 })
 	H.hook("setItem", { id = "IronSword", n = 1 })
 	H.hook("equip", { slot = "Weapon", id = "IronSword" })
-	st = H.client("menuOpen", "equip")
+	st = H.client("menuOpen", "equip:Weapon")
 	st = H.client("menuPress", "CopperSword")
 	H.check(
 		"S3 change weapon",

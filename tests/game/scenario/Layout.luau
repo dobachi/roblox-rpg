@@ -29,8 +29,11 @@ return function(H)
 	H.hook("setItem", { id = "CopperSword", n = 1 })
 	H.hook("setItem", { id = "IronSword", n = 1 })
 	H.hook("setItem", { id = "WoodShield", n = 1 })
+	H.hook("equip", { slot = "Weapon", id = "IronSword" })
 	H.client("menuOpen", "equip")
-	run("menu")
+	run("menu-equip")
+	H.client("menuOpen", "equip:Weapon")
+	run("menu-weapons")
 	H.client("menuClose")
 	-- 会話窓（長い文章と選択肢）
 	H.hook("registerEvent", {

@@ -8,6 +8,7 @@ return {
 		"Layout",
 		"BattleMenu",
 		"FieldMenu",
+		"EquipView",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",

@@ -9,13 +9,14 @@ return function(H)
 		return Vector3.new(d.X, 0, d.Z).Magnitude <= (r or 4)
 	end
 	H.reset()
+	-- 南の草原で調べる場所は、うろつく敵から離れたところ（敵に触れると戦闘になり、イベントが始まらない）
 
 	-- 入った地域が属性 Area になり、名前の表示が出る
 	p.Character:PivotTo(CFrame.new(0, 4, 0))
 	task.wait(0.6)
 	H.check("S5 village area", p:GetAttribute("Area") == "Village")
 	local fx0 = H.client("fx", "areaBanner")
-	p.Character:PivotTo(CFrame.new(0, 4, -60))
+	p.Character:PivotTo(CFrame.new(-75, 4, -55))
 	task.wait(0.8)
 	H.check(
 		"S5 grassland area and banner",
@@ -55,7 +56,7 @@ return function(H)
 	H.check("S5 inn sets respawn", p:GetAttribute("Respawn") == "Village.Inn")
 
 	-- 全滅すると宿屋の前に戻る
-	p.Character:PivotTo(CFrame.new(0, 4, -60))
+	p.Character:PivotTo(CFrame.new(-75, 4, -55))
 	task.wait(0.3)
 	H.hook("battle", "Goblin")
 	task.wait(1.5)
