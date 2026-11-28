@@ -40,6 +40,12 @@
       },
       "SaveService": {
         "$path": "src/server/SaveService.luau"
+      },
+      "Map": {
+        "$path": "src/server/Map.luau"
+      },
+      "MapBuilder": {
+        "$path": "src/server/MapBuilder.server.luau"
       }
     },
     "StarterPlayer": {

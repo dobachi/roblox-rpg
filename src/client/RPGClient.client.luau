@@ -118,9 +118,11 @@ local function refreshQuest()
 	else
 		questText.Text = ("クエスト：%s　たっせい！\nむらおさに ほうこくしよう"):format(q.Title)
 	end
-	questWin.Visible = not player:GetAttribute("InBattle")
+	-- 戦闘画面が出ている間は隠す（battle は後で作るので、あれば見る）
+	local battleFrame = gui:FindFirstChild("Battle")
+	questWin.Visible = not (battleFrame and battleFrame.Visible)
 end
-for _, n in ipairs({ "QuestIndex", "QuestState", "QuestCount", "InBattle" }) do
+for _, n in ipairs({ "QuestIndex", "QuestState", "QuestCount" }) do
 	player:GetAttributeChangedSignal(n):Connect(refreshQuest)
 end
 refreshQuest()
@@ -133,6 +135,8 @@ local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), Ba
 local enemyWin = window({ Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
 local enemyName = text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
 local setEnemyHP = bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
+
+battle:GetPropertyChangedSignal("Visible"):Connect(refreshQuest)
 
 -- メッセージウィンドウ（下部左）
 local msgWin = window({ Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
