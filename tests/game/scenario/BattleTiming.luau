@@ -13,7 +13,7 @@ return function(H)
 	p.Character:PivotTo(CFrame.new(40, 4, -60))
 	task.wait(1)
 	H.hook("battle", "Goblin")
-	task.wait(1.5)
+	H.client("waitBattleReady", 10) -- 切り替わりの演出と最初のメッセージが終わってから（実際に押せるのもここから）
 	H.client("recordStart")
 	H.client("fire", "defend")
 	H.client("waitBattleClosed", 30)
@@ -61,7 +61,7 @@ return function(H)
 	p.Character:PivotTo(CFrame.new(40, 4, -60))
 	task.wait(1)
 	H.hook("battle", "Goblin")
-	task.wait(1.5)
+	H.client("waitBattleReady", 10) -- 切り替わりの演出と最初のメッセージが終わってから（実際に押せるのもここから）
 	H.client("recordStart")
 	local t = os.clock()
 	while p:GetAttribute("InBattle") and os.clock() - t < 30 do

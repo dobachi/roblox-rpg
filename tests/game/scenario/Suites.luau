@@ -7,6 +7,7 @@ return {
 		"BattleTiming",
 		"Layout",
 		"BattleMenu",
+		"BattleView",
 		"FieldMenu",
 		"EquipView",
 		"StatesTest",

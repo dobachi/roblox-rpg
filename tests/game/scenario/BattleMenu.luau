@@ -6,7 +6,7 @@ return function(H)
 	p:SetAttribute("MaxHP", 999)
 	p:SetAttribute("HP", 500)
 	H.hook("battle", "Slime")
-	task.wait(1.5)
+	H.client("waitBattleReady", 10) -- 切り替わりの演出と最初のメッセージが終わるまで
 	H.hook("setEnemyHP", 500) -- 倒してしまわないように
 	local function turn()
 		local st = H.hook("state")
@@ -75,7 +75,7 @@ return function(H)
 	p:SetAttribute("MaxHP", 999)
 	p:SetAttribute("HP", 100)
 	H.hook("battle", "Slime")
-	task.wait(1.5)
+	H.client("waitBattleReady", 10) -- 切り替わりの演出と最初のメッセージが終わるまで
 	H.hook("setEnemyHP", 500)
 	st = H.client("subMenu", "skill")
 	H.check("S2 heal appears after learning", #st.entries == 2)
