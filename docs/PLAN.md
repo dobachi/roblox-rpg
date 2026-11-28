@@ -171,7 +171,7 @@ D1〜D7 すべて PASS（PC と Galaxy A06。D2 は DebugEnabled を false に�
 - エンディング中にフェーズを切り替えると、エンディング画面が残っていた。サーバーがエンディングを取り消したら画面も閉じるようにした
 - フェーズに飛ぶとステータスはそのフェーズのレベルの値に戻る。「さいきょうにする」はフェーズに飛んだ後に押す
 
-## タスク9：RPG フレームワーク化（設計は docs/ARCHITECTURE.md）
+## タスク9：RPG フレームワーク化（設計は framework/docs/ARCHITECTURE.md）
 
 既存の Roblox 向けフレームワークを調べた結果、ターン制 JRPG 向けの軽いフレームワークを自作する（調査結果は ARCHITECTURE.md の 1 章）。
 

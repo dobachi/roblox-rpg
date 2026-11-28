@@ -5,20 +5,20 @@
 | 種類 | 何を確かめるか | 実行のしかた | PASS の条件 |
 |---|---|---|---|
 | コードの検査 | 書式・静的チェック・型チェック・Rojo の構成 | `scripts/check.sh`（書式だけなら `--fix` で自動で直る） | 「すべて PASS」・終了コード 0 |
-| 単体テスト（`framework/unit/`） | 純粋な計算や判定 | テストプレイ中に **Server** で `return require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)` | 返り値の `failed` が 0 |
-| シナリオの検証（`framework/scenario/`・`game/scenario/`） | 実際に遊ぶ流れ（クエスト・戦闘・セーブ・エンディング・画面配置など） | テストプレイ中に **Server** で `return require(game.ServerStorage.ScenarioTests.RunAll)()` | 「n checks, 0 FAIL」 |
+| 単体テスト（`framework/tests/unit/`） | 純粋な計算や判定 | テストプレイ中に **Server** で `return require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)` | 返り値の `failed` が 0 |
+| シナリオの検証（`framework/tests/scenario/`・`tests/game/scenario/`） | 実際に遊ぶ流れ（クエスト・戦闘・セーブ・エンディング・画面配置など） | テストプレイ中に **Server** で `return require(game.ServerStorage.ScenarioTests.RunAll)()` | 「n checks, 0 FAIL」 |
 
-`framework/` は基本部品の検証（単体テスト → `ServerStorage.UnitTest`、検証の仕組みとイベントの検証 → `ServerStorage.ScenarioTests`）、`game/` はこのゲームの流れの検証（→ `ServerStorage.GameTests`）。どれも Rojo で `ServerStorage` に同期される。公開したゲームのプレイヤーには届かない。
+`../framework/tests/` は基本部品の検証（submodule）（単体テスト → `ServerStorage.UnitTest`、検証の仕組みとイベントの検証 → `ServerStorage.ScenarioTests`）、`game/` はこのゲームの流れの検証（→ `ServerStorage.GameTests`）。どれも Rojo で `ServerStorage` に同期される。公開したゲームのプレイヤーには届かない。
 
-## 単体テスト（framework/unit/）
+## 単体テスト（framework/tests/unit/）
 
 Roblox 公式スキル（rbx-unit-test）の組み込みテスト環境を使う。
 
-- テストを足す: `framework/unit/Cases/<モジュール名>_Test.luau` を作り、`return function(t) t.test("…", function() t.expect.equal(…) end) end` の形で書く
+- テストを足す: `framework/tests/unit/Cases/<モジュール名>_Test.luau`（基本部品のリポジトリ側） を作り、`return function(t) t.test("…", function() t.expect.equal(…) end) end` の形で書く
 - 期待値は、いまの実装が返す値ではなく「本来こうあるべき」という仕様から決める
 - Jest-Lua を使わない理由: 内部で `loadstring()` を使うため、ゲーム全体の `LoadStringEnabled` をオンにする必要がある（公開するゲームでは安全のためオフにしておきたい）
 
-## シナリオの検証（framework/scenario/・game/scenario/）
+## シナリオの検証（framework/tests/scenario/・tests/game/scenario/）
 
 | モジュール | 内容 | 時間の目安 |
 |---|---|---|
@@ -43,5 +43,5 @@ Roblox 公式スキル（rbx-unit-test）の組み込みテスト環境を使う
 
 ## 検証を足すとき
 
-- 新しい機能には、ゴールの ID（例: `B1`）を付けた判定を足す。基本部品の検証は `framework/scenario/` に置いて `RunAll.luau` の `FRAMEWORK` に、ゲームの検証は `game/scenario/` に置いて `Suites.luau` の `Order` に名前を加える
+- 新しい機能には、ゴールの ID（例: `B1`）を付けた判定を足す。基本部品の検証は `framework/tests/scenario/` に置いて `RunAll.luau` の `FRAMEWORK` に、ゲームの検証は `game/scenario/` に置いて `Suites.luau` の `Order` に名前を加える
 - 判定は `H.check("ID 内容", 条件, 補足)` で書く。補足には、FAIL のときに原因がわかる値を入れる

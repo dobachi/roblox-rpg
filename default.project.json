@@ -54,16 +54,16 @@
           "$path": "src/game/Data"
         },
         "Lib": {
-          "$path": "src/framework/shared/Lib"
+          "$path": "framework/src/shared/Lib"
         }
       }
     },
     "ServerScriptService": {
       "Main": {
-        "$path": "src/framework/server/Main.server.luau"
+        "$path": "framework/src/server/Main.server.luau"
       },
       "Services": {
-        "$path": "src/framework/server/Services"
+        "$path": "framework/src/server/Services"
       },
       "Map": {
         "$path": "src/game/Map.luau"
@@ -72,10 +72,10 @@
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Main": {
-          "$path": "src/framework/client/Main.client.luau"
+          "$path": "framework/src/client/Main.client.luau"
         },
         "UI": {
-          "$path": "src/framework/client/UI"
+          "$path": "framework/src/client/UI"
         }
       }
     },
@@ -87,10 +87,10 @@
     "ServerStorage": {
       "$className": "ServerStorage",
       "UnitTest": {
-        "$path": "tests/framework/unit"
+        "$path": "framework/tests/unit"
       },
       "ScenarioTests": {
-        "$path": "tests/framework/scenario"
+        "$path": "framework/tests/scenario"
       },
       "GameTests": {
         "$path": "tests/game/scenario"
