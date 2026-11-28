@@ -126,3 +126,7 @@ WSL2 の localhost 転送により、Windows 側の Studio から WSL の `rojo 
 
 ゲームを Roblox に公開し、Studio の Game Settings → Security →「Enable Studio Access to API Services」をオンにすると DataStore に保存する。
 公開していないときはメモリに保存する（サーバーを止めると消える）。出力に `[SaveService] DataStore が使えないため…` と出るのはこのため。
+
+## ライセンス
+
+MIT License（`LICENSE`）。基本部品 rpg-framework も MIT License
