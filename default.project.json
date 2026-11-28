@@ -1,0 +1,30 @@
+{
+  "name": "roblox-rpg",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "RPG": {
+        "$className": "Folder",
+        "Config": { "$path": "src/shared/Config.luau" },
+        "Remotes": {
+          "$className": "Folder",
+          "BattleStart": { "$className": "RemoteEvent" },
+          "BattleCommand": { "$className": "RemoteEvent" },
+          "BattleUpdate": { "$className": "RemoteEvent" },
+          "BattleEnd": { "$className": "RemoteEvent" },
+          "ShopOpen": { "$className": "RemoteEvent" },
+          "ShopBuy": { "$className": "RemoteEvent" },
+          "Notice": { "$className": "RemoteEvent" }
+        }
+      }
+    },
+    "ServerScriptService": {
+      "RPGServer": { "$path": "src/server/RPGServer.server.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "RPGClient": { "$path": "src/client/RPGClient.client.luau" }
+      }
+    }
+  }
+}

@@ -1,0 +1,316 @@
+-- ステータス表示（HUD）とターン制バトル画面。表示と入力だけを担当し、計算はサーバーが行う。
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
+
+local player = Players.LocalPlayer
+local Remotes = ReplicatedStorage:WaitForChild("RPG"):WaitForChild("Remotes")
+local BattleStart = Remotes:WaitForChild("BattleStart")
+local BattleCommand = Remotes:WaitForChild("BattleCommand")
+local BattleUpdate = Remotes:WaitForChild("BattleUpdate")
+local BattleEnd = Remotes:WaitForChild("BattleEnd")
+local ShopOpen = Remotes:WaitForChild("ShopOpen")
+local ShopBuy = Remotes:WaitForChild("ShopBuy")
+local Notice = Remotes:WaitForChild("Notice")
+
+local MESSAGE_DELAY = 0.9
+local FONT = Enum.Font.SourceSansBold
+local WHITE = Color3.new(1, 1, 1)
+
+---------------------------------------------------------------- UI 部品
+local function make(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+
+-- ドラクエ風の「黒地に白枠」ウィンドウ
+local function window(props, parent)
+	local f = make("Frame", props, parent)
+	f.BackgroundColor3 = Color3.fromRGB(10, 10, 30)
+	f.BackgroundTransparency = 0.05
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
+	make("UIStroke", { Color = WHITE, Thickness = 3 }, f)
+	make("UIPadding", {
+		PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
+	}, f)
+	return f
+end
+
+local function text(props, parent)
+	local t = make("TextLabel", {
+		BackgroundTransparency = 1, Font = FONT, TextColor3 = WHITE, TextSize = 22,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, parent)
+	for k, v in pairs(props) do t[k] = v end
+	return t
+end
+
+local function bar(color, props, parent)
+	local bg = make("Frame", { BackgroundColor3 = Color3.fromRGB(40, 40, 40), BorderSizePixel = 0 }, parent)
+	for k, v in pairs(props) do bg[k] = v end
+	make("UICorner", { CornerRadius = UDim.new(0, 4) }, bg)
+	local fill = make("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, bg)
+	make("UICorner", { CornerRadius = UDim.new(0, 4) }, fill)
+	return function(ratio)
+		ratio = math.clamp(ratio, 0, 1)
+		TweenService:Create(fill, TweenInfo.new(0.25), { Size = UDim2.fromScale(ratio, 1) }):Play()
+	end
+end
+
+local gui = make("ScreenGui", { Name = "RPG", ResetOnSpawn = false, IgnoreGuiInset = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+
+---------------------------------------------------------------- HUD（常時表示）
+-- 左上はチャット、右上はプレイヤー一覧が使うので、上部中央に置く
+local hud = window({ Name = "HUD", Size = UDim2.fromOffset(300, 144), AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10 }, gui)
+local hudTitle = text({ Size = UDim2.new(1, 0, 0, 24), Text = "" }, hud)
+local hpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 28), TextSize = 18 }, hud)
+local setHP = bar(Color3.fromRGB(80, 220, 100), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 34) }, hud)
+local mpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 52), TextSize = 18 }, hud)
+local setMP = bar(Color3.fromRGB(80, 150, 255), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 58) }, hud)
+local expText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 76), TextSize = 18 }, hud)
+local setEXP = bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 82) }, hud)
+local invText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 102), TextSize = 18,
+	TextColor3 = Color3.fromRGB(255, 220, 120) }, hud)
+
+local function refreshHUD()
+	local a = function(n) return player:GetAttribute(n) or 0 end
+	if player:GetAttribute("Level") == nil then return end
+	hudTitle.Text = ("%s   Lv %d"):format(player.DisplayName, a("Level"))
+	hpText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
+	mpText.Text = ("MP %d/%d"):format(a("MP"), a("MaxMP"))
+	expText.Text = ("EXP %d/%d"):format(a("Exp"), a("NextExp"))
+	setHP(a("HP") / math.max(1, a("MaxHP")))
+	setMP(a("MP") / math.max(1, a("MaxMP")))
+	setEXP(a("Exp") / math.max(1, a("NextExp")))
+	invText.Text = ("%dG   やくそう×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
+		a("Atk") + a("EquipAtk"), a("Def") + a("EquipDef"))
+end
+player.AttributeChanged:Connect(refreshHUD)
+refreshHUD()
+
+---------------------------------------------------------------- バトル画面
+local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = 0.45, Visible = false, ZIndex = 5 }, gui)
+
+-- 敵の名前とHP（上部中央）
+local enemyWin = window({ Size = UDim2.fromOffset(320, 76), Position = UDim2.new(0.5, -160, 0, 150) }, battle)
+local enemyName = text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
+local setEnemyHP = bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
+
+-- メッセージウィンドウ（下部左）
+local msgWin = window({ Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
+local msgText = text({ Size = UDim2.fromScale(1, 1), TextYAlignment = Enum.TextYAlignment.Top,
+	TextWrapped = true, TextSize = 24, LineHeight = 1.15, Text = "" }, msgWin)
+
+-- コマンドウィンドウ（下部右）
+local cmdWin = window({ Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
+make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cmdWin)
+
+-- 戦闘中はチャット欄を隠す（戦闘が終われば戻す）
+local function setChatVisible(visible)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, visible)
+	end)
+end
+
+local buttons = {}
+local busy = true
+local closeShop -- 道具屋の画面を閉じる（後で定義）
+
+local function setCommandsEnabled(on)
+	busy = not on
+	for _, b in ipairs(buttons) do
+		b.TextTransparency = on and 0 or 0.6
+	end
+end
+
+local function addCommand(order, label, cmd)
+	local b = make("TextButton", {
+		LayoutOrder = order, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
+		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "  " .. label,
+		TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false,
+	}, cmdWin)
+	b:SetAttribute("Label", label)
+	local function lbl() return b:GetAttribute("Label") end
+	b.MouseEnter:Connect(function() if not busy then b.Text = "▶ " .. lbl() end end)
+	b.MouseLeave:Connect(function() b.Text = "  " .. lbl() end)
+	b.Activated:Connect(function()
+		if busy then return end
+		setCommandsEnabled(false)
+		b.Text = "  " .. lbl()
+		BattleCommand:FireServer(cmd)
+	end)
+	table.insert(buttons, b)
+	return b
+end
+
+addCommand(1, "たたかう", "attack")
+local fireBtn = addCommand(2, "ファイア", "fire")
+local herbBtn = addCommand(3, "やくそう", "herb")
+addCommand(4, "ぼうぎょ", "defend")
+addCommand(5, "にげる", "run")
+
+local function refreshHerbButton()
+	local label = ("やくそう ×%d"):format(player:GetAttribute("Herbs") or 0)
+	herbBtn:SetAttribute("Label", label)
+	herbBtn.Text = "  " .. label
+end
+player:GetAttributeChangedSignal("Herbs"):Connect(refreshHerbButton)
+refreshHerbButton()
+
+---------------------------------------------------------------- お知らせ（画面下に少しの間出る）
+-- バトルと同じ「黒地に白枠」のウィンドウ。文字数に合わせて高さが伸びる
+local noticeWin = window({
+	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 20,
+}, gui)
+make("UISizeConstraint", { MaxSize = Vector2.new(560, math.huge) }, noticeWin)
+local noticeLabel = text({
+	Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 24, LineHeight = 1.2,
+	TextWrapped = true, Text = "",
+}, noticeWin)
+local noticeSeq = 0
+local function showNotice(msg)
+	noticeSeq += 1
+	local my = noticeSeq
+	noticeLabel.Text = msg
+	-- 道具屋の画面が開いているときは、その上に出す
+	local shop = gui:FindFirstChild("Shop")
+	local above = shop and shop.Visible and (shop.AbsoluteSize.Y + 24) or 16
+	noticeWin.Position = UDim2.new(0.5, 0, 1, -above)
+	noticeWin.Visible = true
+	-- 長い文ほど長く表示する
+	task.delay(math.max(3, utf8.len(msg) * 0.12), function()
+		if noticeSeq == my then noticeWin.Visible = false end
+	end)
+end
+Notice.OnClientEvent:Connect(showNotice)
+
+---------------------------------------------------------------- 道具屋
+local shopWin = window({ Name = "Shop", Size = UDim2.fromOffset(420, 300), AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16), Visible = false, ZIndex = 15 }, gui)
+local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "どうぐや" }, shopWin)
+local shopClose = make("TextButton", { Size = UDim2.fromOffset(32, 30), Position = UDim2.new(1, -32, 0, 0),
+	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×" }, shopWin)
+local shopList = make("Frame", { Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38),
+	BackgroundTransparency = 1 }, shopWin)
+make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, shopList)
+
+local shopkeeper = workspace:WaitForChild("Village"):WaitForChild("Shopkeeper")
+
+closeShop = function()
+	shopWin.Visible = false
+end
+shopClose.Activated:Connect(closeShop)
+
+local function refreshShopTitle()
+	shopTitle.Text = ("どうぐや　　もちきん %dG"):format(player:GetAttribute("Gold") or 0)
+end
+player:GetAttributeChangedSignal("Gold"):Connect(refreshShopTitle)
+
+ShopOpen.OnClientEvent:Connect(function(items)
+	for _, c in ipairs(shopList:GetChildren()) do
+		if c:IsA("TextButton") then c:Destroy() end
+	end
+	for i, item in ipairs(items) do
+		local row = make("TextButton", {
+			LayoutOrder = i, Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
+			AutoButtonColor = true, Text = "",
+		}, shopList)
+		make("UICorner", { CornerRadius = UDim.new(0, 6) }, row)
+		text({ Size = UDim2.new(0.6, 0, 0, 26), Position = UDim2.fromOffset(10, 2), Text = item.Name, TextSize = 22 }, row)
+		text({ Size = UDim2.new(0.6, 0, 0, 20), Position = UDim2.fromOffset(10, 28), Text = item.Desc, TextSize = 16,
+			TextColor3 = Color3.fromRGB(190, 190, 220) }, row)
+		text({ Size = UDim2.new(0.35, 0, 1, 0), Position = UDim2.new(0.62, 0, 0, 0), Text = item.Price .. " G", TextSize = 22,
+			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) }, row)
+		row.Activated:Connect(function()
+			ShopBuy:FireServer(item.Id)
+		end)
+	end
+	refreshShopTitle()
+	shopWin.Visible = true
+end)
+
+-- 店から離れたら自動で閉じる
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if shopWin.Visible then
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if not root or (root.Position - shopkeeper:GetPivot().Position).Magnitude > 16 then
+				closeShop()
+			end
+		end
+	end
+end)
+
+-- メッセージを一行ずつ表示（最新4行を残す）
+local lines = {}
+local function pushLines(newLines)
+	for _, l in ipairs(newLines) do
+		table.insert(lines, l)
+		while #lines > 4 do table.remove(lines, 1) end
+		msgText.Text = table.concat(lines, "\n")
+		task.wait(MESSAGE_DELAY)
+	end
+end
+
+-- サーバーからのイベントは順番に処理する（メッセージが追い越さないように）
+local queue = {}
+local running = false
+local function enqueue(fn)
+	table.insert(queue, fn)
+	if running then return end
+	running = true
+	task.spawn(function()
+		while #queue > 0 do
+			table.remove(queue, 1)()
+		end
+		running = false
+	end)
+end
+
+BattleStart.OnClientEvent:Connect(function(info)
+	enqueue(function()
+		lines = {}
+		msgText.Text = ""
+		enemyName.Text = info.name
+		setEnemyHP(info.hp / info.maxHP)
+		fireBtn.Text = "  ファイア"
+		refreshHerbButton()
+		closeShop()
+		setCommandsEnabled(false)
+		battle.Visible = true
+		setChatVisible(false)
+		pushLines({ info.name .. "が あらわれた！" })
+		setCommandsEnabled(true)
+	end)
+end)
+
+BattleUpdate.OnClientEvent:Connect(function(data)
+	enqueue(function()
+		for i, l in ipairs(data.log) do
+			pushLines({ l })
+			if i == 1 then setEnemyHP(data.enemyHP / data.enemyMaxHP) end
+		end
+		setEnemyHP(data.enemyHP / data.enemyMaxHP)
+		if #data.log > 0 then setCommandsEnabled(true) end
+	end)
+end)
+
+BattleEnd.OnClientEvent:Connect(function(data)
+	enqueue(function()
+		pushLines(data.log)
+		task.wait(0.8)
+		battle.Visible = false
+		setChatVisible(true)
+		setCommandsEnabled(false)
+	end)
+end)
