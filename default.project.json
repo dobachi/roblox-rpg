@@ -48,6 +48,9 @@
           },
           "EventReply": {
             "$className": "RemoteEvent"
+          },
+          "MenuAction": {
+            "$className": "RemoteFunction"
           }
         },
         "Data": {

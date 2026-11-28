@@ -25,6 +25,13 @@ return function(H)
 	R.Notice:FireClient(p, LONG .. "\n\nクエスト「ゴブリンキングを倒せ」を受けた！")
 	task.wait(1.5)
 	run("field+notice")
+	-- フィールドのメニュー（装備の一覧がいちばん長い）
+	H.hook("setItem", { id = "CopperSword", n = 1 })
+	H.hook("setItem", { id = "IronSword", n = 1 })
+	H.hook("setItem", { id = "WoodShield", n = 1 })
+	H.client("menuOpen", "equip")
+	run("menu")
+	H.client("menuClose")
 	-- 会話窓（長い文章と選択肢）
 	H.hook("registerEvent", {
 		id = "TestLayoutTalk",
