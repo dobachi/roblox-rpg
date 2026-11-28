@@ -1,17 +1,9 @@
--- 調整用の数値（バランス・時間・範囲）。ゲームの中身（敵・アイテム・クエスト・文章）は Data/ にある
+-- 調整用の数値（バランス・時間・範囲）。ゲームの中身（主人公・技・道具・敵・クエスト・文章）は Data/ にある
 local Config = {}
 
--- 主人公の能力。レベル1の値と、レベルが1上がるごとの増え方
-Config.Base = { MaxHP = 30, MaxMP = 10, Atk = 9, Def = 3 }
-Config.Growth = { MaxHP = 6, MaxMP = 2, Atk = 2, Def = 1 }
--- 次のレベルまでの経験値 = floor(Base × レベル ^ Power)
-Config.ExpCurve = { Base = 10, Power = 1.5 }
-
 -- 戦闘
-Config.FireCost = 3 -- ファイアの消費MP
 Config.RunChance = 0.6 -- 逃げる成功率
-Config.HerbHeal = 20 -- 薬草の回復量
-Config.MaxHerbs = 9 -- 薬草を持てる数
+Config.LegacyHerbsItem = "Herb" -- 古いセーブデータの「薬草の数」を、この道具の数として読む
 Config.RespawnTime = 10 -- 倒した敵が復活するまでの秒数
 Config.BattleCooldown = 3 -- 戦闘後に再エンカウントしない秒数
 -- 戦闘メッセージを1行出す間隔（秒）。クライアントの表示とボスの消え始めをそろえるのに使う

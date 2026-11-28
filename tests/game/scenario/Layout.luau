@@ -3,8 +3,6 @@
 return function(H)
 	local p = H.player
 	local R = game:GetService("ReplicatedStorage").RPG.Remotes
-	local Data = game:GetService("ReplicatedStorage").RPG.Data
-	local Items = require(Data.Items)
 	local LONG =
 		"ゴブリンたちを束ねるゴブリンキングが、\n道の先の古い祭壇におる。\nやつは力をためて恐ろしい一撃を放つ。\nためたら身を守るのじゃ。"
 	local phone = nil
@@ -48,20 +46,21 @@ return function(H)
 	-- お店（お知らせも重ねる）
 	p.Character:PivotTo(CFrame.new(-16, 4, 28))
 	task.wait(0.5)
-	local list = {}
-	for _, item in ipairs(Items) do
-		table.insert(list, { Id = item.Id, Name = item.Name, Price = item.Price, Kind = item.Kind, Desc = item.Desc })
-	end
-	R.ShopOpen:FireClient(p, list)
+	H.client("closeShop")
+	H.hook("talk", "Shopkeeper") -- 本物のお店を開く
 	task.wait(0.3)
 	R.Notice:FireClient(p, "お金が足りない！")
 	task.wait(1.5)
 	run("shop+notice")
 	-- 戦闘
-	p:SetAttribute("Herbs", 9)
+	H.hook("setItem", { id = "Herb", n = 9 })
 	H.hook("battle", "Goblin")
 	task.wait(2.5)
 	run("battle")
+	-- 戦闘の道具の一覧（コマンド欄の代わりに出る）
+	H.client("subMenu", "item")
+	run("battle+items")
+	H.client("subMenu", nil)
 	H.hook("endBattle")
 	H.client("waitBattleClosed", 20)
 end

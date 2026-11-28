@@ -6,6 +6,7 @@ return {
 		"Wander",
 		"BattleTiming",
 		"Layout",
+		"BattleMenu",
 		"VillageEvents",
 		"DebugPhases",
 		"QuestBoss",

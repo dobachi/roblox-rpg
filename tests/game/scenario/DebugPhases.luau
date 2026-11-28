@@ -1,17 +1,22 @@
 -- 途中から遊べるデバッグ機能（タスク8）。すべてのフェーズに飛び、強さの操作も確かめる
 return function(H)
 	local p = H.player
-	local C = require(game:GetService("ReplicatedStorage").RPG.Config)
 	local Data = game:GetService("ReplicatedStorage").RPG.Data
-	local Quests, Items = require(Data.Quests), require(Data.Items)
+	local Quests, Actor = require(Data.Quests), require(Data.Actor)
+	local Weapons, Armors = require(Data.Weapons), require(Data.Armors)
+	local function bonus(def, param)
+		for _, tr in ipairs(def and def.Traits or {}) do
+			if tr.Param == param then
+				return tr.Value
+			end
+		end
+		return 0
+	end
 	local DebugData = require(Data.Debug)
 	H.check("D2 debug enabled in Studio", game:GetService("ReplicatedStorage").RPG:GetAttribute("DebugEnabled") == true)
-	local qIndex, items = {}, {}
+	local qIndex = {}
 	for i, q in ipairs(Quests) do
 		qIndex[q.Id] = i
-	end
-	for _, it in ipairs(Items) do
-		items[it.Id] = it
 	end
 	for _, ph in ipairs(DebugData.Phases) do
 		H.hook("phase", ph.Id)
@@ -24,16 +29,19 @@ return function(H)
 		end
 		eq("Level", ph.Level)
 		eq("Gold", ph.Gold)
-		eq("Herbs", ph.Herbs)
+		local herbs = H.hook("count", "Herb")
+		if herbs ~= ((ph.Items or {}).Herb or 0) then
+			table.insert(bad, ("Herb=%d"):format(herbs))
+		end
 		eq("Weapon", ph.Weapon or "")
-		eq("Shield", ph.Shield or "")
-		eq("EquipAtk", ph.Weapon and items[ph.Weapon].Atk or 0)
-		eq("EquipDef", ph.Shield and items[ph.Shield].Def or 0)
+		eq("Armor", ph.Armor or "")
+		eq("EquipAtk", bonus(Weapons[ph.Weapon], "Atk"))
+		eq("EquipDef", bonus(Armors[ph.Armor], "Def"))
 		eq("QuestIndex", ph.Quest and qIndex[ph.Quest] or #Quests + 1)
 		eq("QuestState", ph.Quest and (ph.QuestState or "none") or "none")
 		eq("QuestCount", ph.QuestCount or 0)
 		eq("Cleared", ph.Cleared == true)
-		eq("HP", C.Base.MaxHP + C.Growth.MaxHP * (ph.Level - 1))
+		eq("HP", Actor.Base.MaxHP + Actor.Growth.MaxHP * (ph.Level - 1))
 		eq("DebugSession", true)
 		eq("DebugPhase", ph.Id)
 		local pos = p.Character.HumanoidRootPart.Position
@@ -63,24 +71,27 @@ return function(H)
 		("Atk=%s MaxHP=%s"):format(tostring(p:GetAttribute("Atk")), tostring(p:GetAttribute("MaxHP")))
 	)
 	H.hook("debugAction", "boost")
-	local lvStats = C.Base.MaxHP + C.Growth.MaxHP * (p:GetAttribute("Level") - 1)
+	local lvStats = Actor.Base.MaxHP + Actor.Growth.MaxHP * (p:GetAttribute("Level") - 1)
 	H.check(
 		"D8-2 boost off restores level stats",
 		p:GetAttribute("DebugBoost") == false
 			and p:GetAttribute("MaxHP") == lvStats
 			and p:GetAttribute("HP") <= p:GetAttribute("MaxHP")
-			and p:GetAttribute("Atk") == C.Base.Atk + C.Growth.Atk * (p:GetAttribute("Level") - 1)
+			and p:GetAttribute("Atk") == Actor.Base.Atk + Actor.Growth.Atk * (p:GetAttribute("Level") - 1)
 	)
 	H.check("D8-2 button label back", H.client("debugButtonText", "boost") == "  最強にする")
 	H.hook("phase", "start")
 	task.wait(0.3)
-	H.check("D8-1 boost stays off after jump", p:GetAttribute("Atk") == C.Base.Atk)
+	H.check("D8-1 boost stays off after jump", p:GetAttribute("Atk") == Actor.Base.Atk)
 	local lv = p:GetAttribute("Level")
 	H.hook("debugAction", "levelUp")
 	H.check("D7 levelUp", p:GetAttribute("Level") == lv + 1)
 	local g = p:GetAttribute("Gold")
 	H.hook("debugAction", "rich")
-	H.check("D7 rich", p:GetAttribute("Gold") == g + 1000 and p:GetAttribute("Herbs") == C.MaxHerbs)
+	H.check(
+		"D7 rich",
+		p:GetAttribute("Gold") == g + DebugData.Rich.Gold and H.hook("count", "Herb") == DebugData.Rich.Items.Herb
+	)
 	-- 戦闘中に飛ぶ
 	H.hook("phase", "goblinHunt")
 	task.wait(3.5)
