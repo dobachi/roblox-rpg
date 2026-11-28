@@ -29,8 +29,10 @@ Roblox 公式スキル（rbx-unit-test）の組み込みテスト環境を使う
 | `DebugPhases` | フェーズへの移動と強さの操作 | 15秒 |
 | `QuestBoss` | クエスト2つとボス戦 | 40秒 |
 | `Ending` | ボス撃破の演出とエンディング | 40秒 |
+| `Events` | イベント：会話窓・選択肢・Talk/Touch/Autorun・フラグの保存・偽の返事・時間切れ | 25秒 |
 
-- 一部だけ流す: `require(game.ServerStorage.ScenarioTests.RunAll)({ "Save", "QuestBoss" })`。全部だと4分ほどかかるので、2〜3回に分けて呼ぶとよい
+- 一部だけ流す: `require(game.ServerStorage.ScenarioTests.RunAll)({ "Save", "QuestBoss" })`。全部だと4分ほどかかるので、2〜3回に分けて呼ぶとよい（例: `{ "Events", "Save", "Town", "Wander", "BattleTiming", "Layout" }` と `{ "DebugPhases", "QuestBoss", "Ending" }`）
+- 会話窓は検証係が自動で送る（選択肢は1番目）。手で調べるときは `H.client("dialogAuto", false)`、選ぶ番号を決めるときは `H.client("dialogAuto", true, { 2 })`
 - 全行の結果は出力ウィンドウに `[Scenario]` 付きで出る。返り値は要約と FAIL の行だけ
 - 仕組み: `Harness` が検証の共通部品。クライアント側で見る必要があるもの（画面配置・HUD の表示・エンディング画面）は、Studio のときだけプレイヤーに配る `ClientAgent` に `TestBridge`（RemoteFunction）で頼む
 - サーバー側の操作は、Studio のときだけ作られる `ServerStorage.RPGTest`（BindableFunction）を使う

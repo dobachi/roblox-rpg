@@ -16,17 +16,17 @@ Roblox のターン制RPG（王道ファンタジー）。
 | パス | Studio 上の場所 | 内容 |
 |---|---|---|
 | `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config` | 調整用の数値（成長・時間・範囲） |
-| `src/shared/Data/` | `ReplicatedStorage.RPG.Data` | ゲームの中身：敵・アイテム・クエスト・文章・デバッグ用フェーズ |
-| `src/shared/Lib/` | `ReplicatedStorage.RPG.Lib` | 純粋な計算：能力値と経験値・ダメージ・セーブデータの補正（単体テストあり） |
+| `src/shared/Data/` | `ReplicatedStorage.RPG.Data` | ゲームの中身：イベント・コモンイベント・敵・アイテム・お店・クエスト・文章・デバッグ用フェーズ |
+| `src/shared/Lib/` | `ReplicatedStorage.RPG.Lib` | 純粋な計算：能力値と経験値・ダメージ・セーブデータの補正・イベントの条件とページとコマンド（単体テストあり） |
 | `src/server/Main.server.luau` | `ServerScriptService.Main` | サーバーの入口（部品を起動するだけ） |
-| `src/server/Services/` | `ServerScriptService.Services` | サーバーの部品：World・SaveService・PlayerData・Enemies・Battle・Quests・Story・Town・Debug・TestHook |
+| `src/server/Services/` | `ServerScriptService.Services` | サーバーの部品：World・SaveService・GameState・PlayerData・Enemies・Battle・Quests・Story・Town・Events・Debug・TestHook |
 | `src/server/Map.luau` | `ServerScriptService.Map` | マップの配置データと組み立て（村・木・道・敵・ボスの間） |
 | `src/client/Main.client.luau` | `StarterPlayerScripts.Main` | クライアントの入口（画面の部品を起動するだけ） |
-| `src/client/UI/` | `StarterPlayerScripts.UI` | 画面の部品：Kit・Screen・Hud・QuestTracker・BattleScreen・Notice・Shop・Layout・DebugPanel・Ending |
+| `src/client/UI/` | `StarterPlayerScripts.UI` | 画面の部品：Kit・Screen・Hud・QuestTracker・BattleScreen・Notice・Shop・MessageWindow・Layout・DebugPanel・Ending |
 | `default.project.json` | — | Rojo のマッピング（RemoteEvent と StarterGui の設定もここで定義） |
 | `place.rbxlx` | — | プレイス本体（地面・スポーン地点・ライティングなど） |
 | `tests/` | `ServerStorage.UnitTest`・`ScenarioTests` | 単体テストとシナリオの検証（使い方は `tests/README.md`） |
-| `docs/` | — | 設計（ARCHITECTURE.md）、機能ごとのゴールと検証ループと結果（PLAN.md） |
+| `docs/` | — | 設計（ARCHITECTURE.md）、イベントの書き方（EVENTS.md）、機能ごとのゴールと検証ループと結果（PLAN.md） |
 
 部品は「登録簿」（`Services/init.luau`・`UI/init.luau`）を通して互いを呼ぶ。部品を足すときは、ファイルを置いて登録簿の `ORDER` に名前を加える。
 

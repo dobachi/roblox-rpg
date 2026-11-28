@@ -45,7 +45,8 @@ local function refresh()
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.new(1, -8, 0.5, 0)
 	end
-	button.Visible = enabled and not battle.Visible and not panel.Visible
+	-- 会話中も隠す（小さい画面では会話窓と重なる。会話中に飛ぶ必要もない）
+	button.Visible = enabled and not battle.Visible and not panel.Visible and not U.MessageWindow.frame.Visible
 	if not enabled or battle.Visible then
 		panel.Visible = false
 	end
@@ -177,6 +178,7 @@ function DebugPanel.init()
 	RPG:GetAttributeChangedSignal("DebugEnabled"):Connect(refresh)
 	U.BattleScreen.frame:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	panel:GetPropertyChangedSignal("Visible"):Connect(refresh)
+	U.MessageWindow.frame:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	DebugPanel.refresh = refresh
 	refresh()
