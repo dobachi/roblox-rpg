@@ -60,6 +60,7 @@ local function setupPlayer(player)
 	player:SetAttribute("Kills", 0)           -- 倒した敵の数（エンディングで表示）
 	player:SetAttribute("Cleared", false)     -- エンディングを見たか
 	player:SetAttribute("InEnding", false)
+	player:SetAttribute("Downed", false)      -- 全滅して復活を待っている間 true
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -275,13 +276,38 @@ local function setFrozen(player, frozen)
 	end
 end
 
+-- 戦闘メッセージの各行に「その行を表示する時点の数値」を付ける。
+-- クライアントは1行ずつ時間をかけて表示するので、HUD は属性ではなくこの数値に合わせて更新する
+-- （そうしないと、メッセージより先に HP やお金の表示が変わってしまう）
+local function snapshot(player)
+	local st = {}
+	for _, k in ipairs({ "HP", "MaxHP", "MP", "MaxMP", "Exp", "NextExp", "Level", "Gold", "Herbs" }) do
+		st[k] = player:GetAttribute(k)
+	end
+	return st
+end
+
+-- まだ数値が付いていない行に、いまの数値を付ける。ステータスを変えたら、その行を足した直後に呼ぶ
+local function stamp(log, player)
+	local st = snapshot(player)
+	for i, line in ipairs(log) do
+		if typeof(line) == "string" then
+			log[i] = { text = line, st = st }
+		elseif not line.st then
+			line.st = st
+		end
+	end
+end
+
 local function endBattle(player, result, log)
 	local bt = battles[player]
 	if not bt then return end
 	battles[player] = nil
 	cooldown[player] = os.clock() + Config.BattleCooldown
 	player:SetAttribute("InBattle", false)
-	setFrozen(player, false)
+	if result ~= "lose" then
+		setFrozen(player, false)
+	end
 
 	if result == "win" then
 		defeatEnemy(bt.enemy, bt.def, #log)
@@ -290,21 +316,32 @@ local function endBattle(player, result, log)
 	end
 
 	if result == "lose" then
-		-- 全滅：スポーン地点に戻って全回復。経験値はそのまま、お金は半分
+		-- 全滅：お金は半分、経験値はそのまま。
+		-- 復活（全回復してスポーン地点へ戻す）は、メッセージが流れ終わって画面が暗くなってから行う
 		local gold = player:GetAttribute("Gold")
 		if gold > 0 then
 			setGold(player, math.floor(gold / 2))
 			table.insert(log, "おかねが はんぶんに なってしまった……")
 		end
-		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
-		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-		local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
-		local char = player.Character
-		if spawn and char then
-			char:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
-		end
+		table.insert(log, "めのまえが まっくらに なった……")
+		player:SetAttribute("Downed", true)
+		local wait = #log * Config.MessageDelay + Config.ReviveDelay
+		cooldown[player] = os.clock() + wait + Config.BattleCooldown
+		task.delay(wait, function()
+			if not player.Parent then return end
+			player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+			player:SetAttribute("MP", player:GetAttribute("MaxMP"))
+			local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
+			local char = player.Character
+			if spawn and char then
+				char:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
+			end
+			setFrozen(player, false)
+			player:SetAttribute("Downed", false)
+		end)
 	end
 
+	stamp(log, player)
 	if player.Parent then
 		BattleEnd:FireClient(player, { result = result, log = log })
 	end
@@ -339,6 +376,7 @@ local function startBattle(player, enemy)
 		maxHP = def.MaxHP,
 		boss = def.Boss == true,
 		noRun = def.NoRun == true,
+		st = snapshot(player),
 	})
 end
 
@@ -346,7 +384,7 @@ local function onEnemyTouched(enemy, hit)
 	local char = hit:FindFirstAncestorOfClass("Model")
 	local player = char and Players:GetPlayerFromCharacter(char)
 	if not player then return end
-	if battles[player] or player:GetAttribute("InEnding") then return end
+	if battles[player] or player:GetAttribute("InEnding") or player:GetAttribute("Downed") then return end
 	if enemy:GetAttribute("Busy") or enemy:GetAttribute("Defeated") then return end
 	if (cooldown[player] or 0) > os.clock() then return end
 	local hum = char:FindFirstChildOfClass("Humanoid")
@@ -377,6 +415,7 @@ local function roll(base)
 end
 
 local function sendUpdate(player, bt, log)
+	stamp(log, player)
 	BattleUpdate:FireClient(player, { log = log, enemyHP = math.max(bt.hp, 0), enemyMaxHP = bt.def.MaxHP })
 end
 
@@ -442,6 +481,8 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		return
 	end
 
+	stamp(log, player) -- ここまでの行は、プレイヤーの行動の結果の数値
+
 	-- 敵を倒した？
 	if bt.hp <= 0 then
 		if def.Boss then
@@ -449,12 +490,19 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		else
 			table.insert(log, { text = ("%sを たおした！"):format(def.DisplayName), fx = { kind = "defeat" } })
 		end
-		table.insert(log, ("けいけんちを %d かくとく！"):format(def.Exp))
+		stamp(log, player) -- 経験値やお金が増える前の数値
+		-- 「けいけんち」の行では経験値のバーだけ進める（レベルが上がる場合は満タンで止める）。
+		-- HP の全回復やレベルの表示は「レベルが あがった」の行で変わる
+		local st = snapshot(player)
+		st.Exp = math.min(st.Exp + def.Exp, st.NextExp)
+		table.insert(log, { text = ("けいけんちを %d かくとく！"):format(def.Exp), st = st })
 		if def.Gold and def.Gold > 0 then
 			setGold(player, player:GetAttribute("Gold") + def.Gold)
-			table.insert(log, ("%d ゴールドを てにいれた！"):format(def.Gold))
+			local st2 = table.clone(st)
+			st2.Gold = player:GetAttribute("Gold")
+			table.insert(log, { text = ("%d ゴールドを てにいれた！"):format(def.Gold), st = st2 })
 		end
-		addExp(player, def.Exp, log)
+		addExp(player, def.Exp, log) -- レベルアップの行は、あとで上がった後の数値が付く
 		player:SetAttribute("Kills", player:GetAttribute("Kills") + 1)
 		-- クエストの進行
 		local q = Config.Quests[player:GetAttribute("QuestIndex")]
@@ -478,12 +526,14 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		-- ちからを ためる（このターンは攻撃しない）。次のターンに強攻撃
 		bt.charged = true
 		table.insert(log, { text = ("%sは ちからを ためている……！"):format(def.DisplayName), fx = { kind = "charge" } })
+		stamp(log, player)
 	else
 		local power = 1
 		if bt.charged then
 			bt.charged = false
 			power = def.ChargePower or 2
 			table.insert(log, ("%sの つうこんの いちげき！"):format(def.DisplayName))
+			stamp(log, player) -- ダメージを受ける前の数値
 		end
 		local dmg = roll(def.Atk * power - totalDef(player) / 2)
 		if defending then
@@ -497,6 +547,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 
 	if hp <= 0 then
 		table.insert(log, ("%sは ちからつきた……"):format(name))
+		stamp(log, player) -- お金が減る前の数値
 		sendUpdate(player, bt, {})
 		endBattle(player, "lose", log)
 		return
@@ -752,7 +803,7 @@ task.spawn(function()
 	while true do
 		task.wait(Config.RegenInterval)
 		for _, p in ipairs(Players:GetPlayers()) do
-			if not battles[p] and p:GetAttribute("MaxHP") then
+			if not battles[p] and not p:GetAttribute("Downed") and p:GetAttribute("MaxHP") then
 				for _, s in ipairs({ "HP", "MP" }) do
 					local max = p:GetAttribute("Max" .. s)
 					local cur = p:GetAttribute(s)

@@ -82,6 +82,9 @@ Config.Ending = {
 
 -- 戦闘メッセージを1行出す間隔（秒）。クライアントの表示とボスの消え始めをそろえるのに使う
 Config.MessageDelay = 0.9
+-- 全滅したとき、メッセージが流れ終わってから復活（全回復・スポーン地点へ）するまでの秒数。
+-- この間にクライアントは画面を暗くする
+Config.ReviveDelay = 2
 
 function Config.ExpToNext(level)
 	return math.floor(10 * level ^ 1.5)

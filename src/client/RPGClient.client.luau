@@ -87,8 +87,15 @@ local setEXP = bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 
 local invText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 102), TextSize = 18,
 	TextColor3 = Color3.fromRGB(255, 220, 120) }, hud)
 
+-- 戦闘中は、HUD を属性ではなく「いま表示しているメッセージ時点の数値」で描く。
+-- サーバーは結果をすぐ属性に反映するが、メッセージは1行ずつ時間をかけて出すため
+local displayStats = nil -- 戦闘中だけテーブル。nil なら属性をそのまま使う
+
 local function refreshHUD()
-	local a = function(n) return player:GetAttribute(n) or 0 end
+	local a = function(n)
+		if displayStats and displayStats[n] ~= nil then return displayStats[n] end
+		return player:GetAttribute(n) or 0
+	end
 	if player:GetAttribute("Level") == nil then return end
 	-- エンディングを見たら名前に ★
 	hudTitle.Text = ("%s%s   Lv %d"):format(player:GetAttribute("Cleared") and "★ " or "", player.DisplayName, a("Level"))
@@ -140,6 +147,10 @@ refreshQuest()
 ---------------------------------------------------------------- バトル画面
 local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 	Visible = false, ZIndex = 5 }, gui)
+-- 全滅したときに画面を真っ暗にする板（いちばん手前）
+local blackout = make("Frame", { Name = "Blackout", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
+	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Visible = false }, gui)
+
 -- 暗い背景（安全領域の外まではみ出させて、画面全体を覆う）
 make("Frame", { Name = "Dim", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
 	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0 }, battle)
@@ -205,7 +216,8 @@ addCommand(4, "ぼうぎょ", "defend")
 local runBtn = addCommand(5, "にげる", "run")
 
 local function refreshHerbButton()
-	local label = ("やくそう ×%d"):format(player:GetAttribute("Herbs") or 0)
+	local herbs = displayStats and displayStats.Herbs or player:GetAttribute("Herbs") or 0
+	local label = ("やくそう ×%d"):format(herbs)
 	herbBtn:SetAttribute("Label", label)
 	herbBtn.Text = "  " .. label
 end
@@ -502,6 +514,12 @@ local function pushLines(newLines)
 		table.insert(lines, isTable and l.text or l)
 		while #lines > 4 do table.remove(lines, 1) end
 		msgText.Text = table.concat(lines, "\n")
+		-- この行の時点の数値で HUD を描きなおす
+		if isTable and l.st then
+			displayStats = l.st
+			refreshHUD()
+			refreshHerbButton()
+		end
 		if isTable then playFx(l.fx) end
 		task.wait(MESSAGE_DELAY)
 	end
@@ -546,6 +564,8 @@ BattleStart.OnClientEvent:Connect(function(info)
 		msgText.Text = ""
 		enemyName.Text = info.name
 		enemyName.TextTransparency = 0
+		displayStats = info.st
+		refreshHUD()
 		enemyMaxHP = info.maxHP
 		enemyName.TextColor3 = info.boss and Color3.fromRGB(255, 120, 90) or WHITE
 		currentBattleIsBoss = info.boss == true
@@ -575,7 +595,26 @@ BattleEnd.OnClientEvent:Connect(function(data)
 	enqueue(function()
 		pushLines(data.log)
 		task.wait(0.8)
+		if data.result == "lose" then
+			-- 全滅：画面を暗くして、サーバーが復活させる（全回復・スポーン地点へ）のを待ってから明るくする
+			blackout.Visible = true
+			TweenService:Create(blackout, TweenInfo.new(0.8), { BackgroundTransparency = 0 }):Play()
+			task.wait(0.9)
+			local t = os.clock()
+			while player:GetAttribute("Downed") and os.clock() - t < 6 do task.wait(0.1) end
+			battle.Visible = false
+			displayStats = nil
+			refreshHUD()
+			refreshHerbButton()
+			task.wait(0.3)
+			local fade = TweenService:Create(blackout, TweenInfo.new(1), { BackgroundTransparency = 1 })
+			fade:Play()
+			fade.Completed:Connect(function() blackout.Visible = false end)
+		end
 		battle.Visible = false
+		displayStats = nil
+		refreshHUD()
+		refreshHerbButton()
 		setChatVisible(true)
 		GuiService.TouchControlsEnabled = true
 		setCommandsEnabled(false)

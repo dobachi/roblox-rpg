@@ -23,3 +23,10 @@ Server 側の `ServerStorage.RPGTest`（Studio のときだけ作られるフッ
 2. `ending.server.luau` を **Server** で実行（ボス撃破 → 崩れ落ち → 報告。約25秒）
 3. `ending.client.luau` を **Client** で実行（エンディングの画面を調べる）
 4. `user_mouse_input` で `LocalPlayer.PlayerGui.Ending.Body.Continue` をクリック → Server で `InEnding` が false、`HumanoidRootPart.Anchored` が false になったか確かめる
+
+## タスク7（戦闘メッセージと HUD のタイミング）
+
+1. `battle_timing.client.luau` を **Client** で実行（記録係）
+2. `battle_timing.server.luau` を **Server** で実行（`scene` を "lose" か "win" にする）
+3. Client で戦闘コマンドを送る（lose は `defend` を1回、win は `attack` を戦闘が終わるまで）
+4. Client で `return _G.battleTimingReport()` → 行ごとの HUD 表示を見て、期待どおりか確かめる
