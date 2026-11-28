@@ -74,6 +74,12 @@
       "$properties": {
         "ScreenOrientation": "LandscapeSensor"
       }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "UnitTest": {
+        "$path": "tests/unit"
+      }
     }
   }
 }

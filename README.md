@@ -38,6 +38,20 @@ Roblox のターン制RPG（王道ファンタジー）。
 - **マップを変える**（木・敵・建物の位置や数）: `src/server/Map.luau` の配置データ。Studio 上で直接置いたものは保存されない
 - **新しいスクリプトを足す**: `src/` に置き、`default.project.json` にも対応を追加する
 
+## 開発の道具
+
+道具のバージョンは Rokit（`rokit.toml`）で固定している。最初に `rokit install` を一度実行する（Rokit の入れ方は DevRoblox の SETUP.md）。
+
+| 道具 | 役目 |
+|---|---|
+| Rojo 7.7.1 | ファイルを Studio に同期する |
+| StyLua | 書式をそろえる（`stylua.toml`） |
+| Selene | 静的チェック（`selene.toml`。Roblox 用の設定） |
+| luau-lsp | 型チェック |
+| Wally | パッケージ管理（`wally.toml`。今は依存なし。公開時に ProfileStore などを入れる） |
+
+コードを変えたら `scripts/check.sh` を流す（すべて PASS で終了コード 0）。単体テストとシナリオの検証は `tests/README.md`。
+
 ## Rojo
 
 [Rojo](https://github.com/rojo-rbx/rojo) は、ローカルのファイルを Roblox Studio に同期するツール。

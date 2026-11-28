@@ -77,7 +77,9 @@ local function nameTag(adornee, label, opts)
 		LightInfluence = 0,
 	}, adornee)
 	local t = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1), Font = Enum.Font.SourceSansBold, Text = label,
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.SourceSansBold,
+		Text = label,
 		TextColor3 = opts.color or Color3.new(1, 1, 1),
 	}, bb)
 	if opts.plate then
@@ -98,13 +100,19 @@ end
 -- 板に文字を貼る（看板）
 local function signText(board, face, text, color, sizing)
 	local sg = new("SurfaceGui", {
-		Face = face, PixelsPerStud = 50, LightInfluence = 0,
+		Face = face,
+		PixelsPerStud = 50,
+		LightInfluence = 0,
 		SizingMode = sizing or Enum.SurfaceGuiSizingMode.PixelsPerStud,
 		CanvasSize = Vector2.new(800, 600),
 	}, board)
 	local t = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.SourceSansBold,
-		Text = text, TextColor3 = color, TextScaled = true,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.SourceSansBold,
+		Text = text,
+		TextColor3 = color,
+		TextScaled = true,
 	}, sg)
 	return t
 end
@@ -112,13 +120,18 @@ end
 ---------------------------------------------------------------- 自然（木・道・看板）
 local function tree(parent, x, z, trunkLen, leafSize, leafY)
 	part(parent, "Trunk", {
-		Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkLen, 1.6, 1.6),
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(trunkLen, 1.6, 1.6),
 		CFrame = CFrame.new(x, trunkLen / 2, z) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = C.Wood, Material = Enum.Material.Wood,
+		Color = C.Wood,
+		Material = Enum.Material.Wood,
 	})
 	part(parent, "Leaves", {
-		Shape = Enum.PartType.Ball, Size = Vector3.new(leafSize, leafSize, leafSize),
-		Position = Vector3.new(x, leafY, z), Color = C.Leaves, Material = Enum.Material.Grass,
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(leafSize, leafSize, leafSize),
+		Position = Vector3.new(x, leafY, z),
+		Color = C.Leaves,
+		Material = Enum.Material.Grass,
 	})
 end
 
@@ -129,17 +142,30 @@ local function buildScenery()
 		tree(f, table.unpack(t))
 	end
 	part(f, "Path", {
-		Size = Vector3.new(8, 0.2, 130), Position = Vector3.new(0, 0.1, -55),
-		Color = C.Path, Material = Enum.Material.Ground, CanCollide = false,
+		Size = Vector3.new(8, 0.2, 130),
+		Position = Vector3.new(0, 0.1, -55),
+		Color = C.Path,
+		Material = Enum.Material.Ground,
+		CanCollide = false,
 	})
 	local board = part(f, "SignBoard", {
-		Size = Vector3.new(5, 2.4, 0.3), Position = Vector3.new(6, 4.2, -8),
-		Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.Wood,
+		Size = Vector3.new(5, 2.4, 0.3),
+		Position = Vector3.new(6, 4.2, -8),
+		Color = Color3.fromRGB(150, 110, 70),
+		Material = Enum.Material.Wood,
 	})
-	signText(board, Enum.NormalId.Back, "この先、モンスター出没注意", Color3.new(1, 1, 1), Enum.SurfaceGuiSizingMode.FixedSize)
+	signText(
+		board,
+		Enum.NormalId.Back,
+		"この先、モンスター出没注意",
+		Color3.new(1, 1, 1),
+		Enum.SurfaceGuiSizingMode.FixedSize
+	)
 	part(f, "SignPost", {
-		Size = Vector3.new(0.5, 4, 0.5), Position = Vector3.new(6, 2, -8),
-		Color = C.Wood, Material = Enum.Material.Wood,
+		Size = Vector3.new(0.5, 4, 0.5),
+		Position = Vector3.new(6, 2, -8),
+		Color = C.Wood,
+		Material = Enum.Material.Wood,
 	})
 	return f
 end
@@ -156,8 +182,12 @@ local function house(parent, name, cx, label, wallColor, roofColor)
 		props.Position = pos
 		return part(m, n, props)
 	end
-	part(m, "Floor", { Size = Vector3.new(16, 0.4, 12), Position = Vector3.new(cx, 0.2, 32),
-		Color = Color3.fromRGB(120, 90, 60), Material = Enum.Material.Wood })
+	part(m, "Floor", {
+		Size = Vector3.new(16, 0.4, 12),
+		Position = Vector3.new(cx, 0.2, 32),
+		Color = Color3.fromRGB(120, 90, 60),
+		Material = Enum.Material.Wood,
+	})
 	w("Back", Vector3.new(16, 9, 1), Vector3.new(cx, 4.5, 38))
 	w("Left", Vector3.new(1, 9, 12), Vector3.new(cx - 8, 4.5, 32))
 	w("Right", Vector3.new(1, 9, 12), Vector3.new(cx + 8, 4.5, 32))
@@ -172,12 +202,24 @@ local function house(parent, name, cx, label, wallColor, roofColor)
 	local rr = table.clone(roof)
 	rr.CFrame = CFrame.new(cx, 11.3, 35.3) * CFrame.Angles(math.rad(30), 0, 0)
 	part(m, "RoofR", rr)
-	part(m, "Counter", { Size = Vector3.new(8, 3, 1.5), Position = Vector3.new(cx, 1.9, 33),
-		Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood })
-	part(m, "SignFrame", { Size = Vector3.new(9.6, 3.2, 0.3), Position = Vector3.new(cx, 7.6, 25.35),
-		Color = Color3.fromRGB(80, 50, 25), Material = Enum.Material.Wood })
-	local sign = part(m, "Sign", { Size = Vector3.new(9, 2.6, 0.3), Position = Vector3.new(cx, 7.6, 25.1),
-		Color = Color3.fromRGB(245, 232, 200), Material = Enum.Material.SmoothPlastic })
+	part(m, "Counter", {
+		Size = Vector3.new(8, 3, 1.5),
+		Position = Vector3.new(cx, 1.9, 33),
+		Color = Color3.fromRGB(110, 75, 45),
+		Material = Enum.Material.Wood,
+	})
+	part(m, "SignFrame", {
+		Size = Vector3.new(9.6, 3.2, 0.3),
+		Position = Vector3.new(cx, 7.6, 25.35),
+		Color = Color3.fromRGB(80, 50, 25),
+		Material = Enum.Material.Wood,
+	})
+	local sign = part(m, "Sign", {
+		Size = Vector3.new(9, 2.6, 0.3),
+		Position = Vector3.new(cx, 7.6, 25.1),
+		Color = Color3.fromRGB(245, 232, 200),
+		Material = Enum.Material.SmoothPlastic,
+	})
 	local t = signText(sign, Enum.NormalId.Front, label, Color3.fromRGB(70, 35, 15))
 	new("UIPadding", { PaddingTop = UDim.new(0.12, 0), PaddingBottom = UDim.new(0.12, 0) }, t)
 	m.Parent = parent
@@ -189,18 +231,30 @@ local function npc(parent, name, pos, role, label, actionText, shirt)
 	local m = Instance.new("Model")
 	m.Name = name
 	m:SetAttribute("Role", role)
-	local function at(dx, dy) return Vector3.new(pos.X + dx, pos.Y + dy, pos.Z) end
+	local function at(dx, dy)
+		return Vector3.new(pos.X + dx, pos.Y + dy, pos.Z)
+	end
 	local torso = part(m, "Torso", { Size = Vector3.new(2, 2, 1), Position = at(0, 3.4), Color = shirt })
 	part(m, "Head", { Size = Vector3.new(1.2, 1.2, 1.2), Position = at(0, 5), Color = C.Skin })
 	part(m, "LegL", { Size = Vector3.new(0.9, 2, 1), Position = at(-0.5, 1.4), Color = C.Pants })
 	part(m, "LegR", { Size = Vector3.new(0.9, 2, 1), Position = at(0.5, 1.4), Color = C.Pants })
 	part(m, "ArmL", { Size = Vector3.new(0.8, 2, 1), Position = at(-1.4, 3.4), Color = C.Skin })
 	part(m, "ArmR", { Size = Vector3.new(0.8, 2, 1), Position = at(1.4, 3.4), Color = C.Skin })
-	nameTag(torso, label, { size = UDim2.fromOffset(110, 30), offset = 3.4, maxDistance = 60, onTop = false,
-		color = Color3.fromRGB(255, 235, 150), plate = true })
+	nameTag(torso, label, {
+		size = UDim2.fromOffset(110, 30),
+		offset = 3.4,
+		maxDistance = 60,
+		onTop = false,
+		color = Color3.fromRGB(255, 235, 150),
+		plate = true,
+	})
 	new("ProximityPrompt", {
-		Name = "Prompt", ActionText = actionText, ObjectText = label,
-		MaxActivationDistance = 12, HoldDuration = 0, RequiresLineOfSight = false,
+		Name = "Prompt",
+		ActionText = actionText,
+		ObjectText = label,
+		MaxActivationDistance = 12,
+		HoldDuration = 0,
+		RequiresLineOfSight = false,
 	}, torso)
 	m.PrimaryPart = torso
 	m.Parent = parent
@@ -208,11 +262,19 @@ local function npc(parent, name, pos, role, label, actionText, shirt)
 end
 
 local function lamp(parent, x, z)
-	part(parent, "LampPost", { Size = Vector3.new(0.5, 6, 0.5), Position = Vector3.new(x, 3, z),
-		Color = Color3.fromRGB(40, 40, 40), Material = Enum.Material.Metal })
+	part(parent, "LampPost", {
+		Size = Vector3.new(0.5, 6, 0.5),
+		Position = Vector3.new(x, 3, z),
+		Color = Color3.fromRGB(40, 40, 40),
+		Material = Enum.Material.Metal,
+	})
 	local color = Color3.fromRGB(255, 220, 140)
-	local l = part(parent, "Lamp", { Size = Vector3.new(1.2, 1.2, 1.2), Position = Vector3.new(x, 6.4, z),
-		Color = color, Material = Enum.Material.Neon })
+	local l = part(parent, "Lamp", {
+		Size = Vector3.new(1.2, 1.2, 1.2),
+		Position = Vector3.new(x, 6.4, z),
+		Color = color,
+		Material = Enum.Material.Neon,
+	})
 	new("PointLight", { Color = color, Range = 14, Brightness = 1 }, l)
 end
 
@@ -224,12 +286,25 @@ local function buildVillage()
 	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "道具屋", "話す", Color3.fromRGB(60, 120, 60))
 	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "宿屋", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
 	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "村長", "話す", Color3.fromRGB(98, 37, 209))
-	part(elder, "Beard", { Size = Vector3.new(1, 0.8, 0.3), Position = Vector3.new(0, 4.55, 32.5),
-		Color = Color3.fromRGB(248, 248, 248), CanCollide = false })
-	part(elder, "Staff", { Size = Vector3.new(0.3, 5, 0.3), Position = Vector3.new(1.9, 4, 32.8),
-		Color = Color3.fromRGB(105, 64, 40), CanCollide = false })
-	part(f, "VillagePath", { Size = Vector3.new(44, 0.2, 8), Position = Vector3.new(0, 0.1, 22),
-		Color = C.Path, Material = Enum.Material.Ground, CanCollide = false })
+	part(elder, "Beard", {
+		Size = Vector3.new(1, 0.8, 0.3),
+		Position = Vector3.new(0, 4.55, 32.5),
+		Color = Color3.fromRGB(248, 248, 248),
+		CanCollide = false,
+	})
+	part(elder, "Staff", {
+		Size = Vector3.new(0.3, 5, 0.3),
+		Position = Vector3.new(1.9, 4, 32.8),
+		Color = Color3.fromRGB(105, 64, 40),
+		CanCollide = false,
+	})
+	part(f, "VillagePath", {
+		Size = Vector3.new(44, 0.2, 8),
+		Position = Vector3.new(0, 0.1, 22),
+		Color = C.Path,
+		Material = Enum.Material.Ground,
+		CanCollide = false,
+	})
 	lamp(f, -26, 18)
 	lamp(f, 26, 18)
 	return f
@@ -241,12 +316,22 @@ local function slime(parent, x, z)
 	local m = Instance.new("Model")
 	m.Name = "Slime"
 	m:SetAttribute("EnemyType", "Slime")
-	local body = part(m, "Body", { Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4),
-		Position = Vector3.new(x, 1.6, z), Color = Color3.fromRGB(80, 200, 90),
-		Material = Enum.Material.SmoothPlastic, Transparency = 0.15 })
+	local body = part(m, "Body", {
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(4, 4, 4),
+		Position = Vector3.new(x, 1.6, z),
+		Color = Color3.fromRGB(80, 200, 90),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.15,
+	})
 	for _, dx in ipairs({ -0.7, 0.7 }) do
-		part(m, "Eye", { Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6),
-			Position = Vector3.new(x + dx, 2.1, z - 1.75), Color = Color3.new(0, 0, 0), CanCollide = false })
+		part(m, "Eye", {
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(0.6, 0.6, 0.6),
+			Position = Vector3.new(x + dx, 2.1, z - 1.75),
+			Color = Color3.new(0, 0, 0),
+			CanCollide = false,
+		})
 	end
 	nameTag(body, "スライム", {})
 	m.PrimaryPart = body
@@ -275,11 +360,21 @@ local function goblin(parent, cf, name, enemyType, label)
 		p("Leg", Vector3.new(0.9, 1, 0.9), CFrame.new(dx, 0.5, 0), C.GoblinSkin)
 	end
 	for _, dx in ipairs({ -0.45, 0.45 }) do
-		p("Eye", Vector3.new(0.35, 0.35, 0.1), CFrame.new(dx, 5.1, -0.95), Color3.fromRGB(255, 40, 40),
-			{ Material = Enum.Material.Neon, CanCollide = false })
+		p(
+			"Eye",
+			Vector3.new(0.35, 0.35, 0.1),
+			CFrame.new(dx, 5.1, -0.95),
+			Color3.fromRGB(255, 40, 40),
+			{ Material = Enum.Material.Neon, CanCollide = false }
+		)
 	end
-	p("Club", Vector3.new(0.5, 3, 0.5), CFrame.new(1.7, 2.8, -0.5) * CFrame.Angles(math.rad(-30), 0, 0),
-		Color3.fromRGB(90, 60, 30), { CanCollide = false })
+	p(
+		"Club",
+		Vector3.new(0.5, 3, 0.5),
+		CFrame.new(1.7, 2.8, -0.5) * CFrame.Angles(math.rad(-30), 0, 0),
+		Color3.fromRGB(90, 60, 30),
+		{ CanCollide = false }
+	)
 	nameTag(head, label, {})
 	m.PrimaryPart = body
 	m.Parent = parent
@@ -292,8 +387,12 @@ local function goblinKing(parent, center)
 	m:ScaleTo(2.2)
 	m.Body.Color = Color3.fromRGB(61, 21, 133)
 	local head = m.Head
-	part(m, "Crown", { Size = Vector3.new(2.6, 1.2, 2.6), CFrame = head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.5, 0),
-		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 200, 40) })
+	part(m, "Crown", {
+		Size = Vector3.new(2.6, 1.2, 2.6),
+		CFrame = head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.5, 0),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(255, 200, 40),
+	})
 	local bb = head:FindFirstChildOfClass("BillboardGui")
 	bb.StudsOffset = Vector3.new(0, 5, 0)
 	bb.Size = UDim2.fromScale(12, 2.6)
@@ -332,20 +431,37 @@ local function buildBossLair()
 	f.Name = "BossLair"
 	local c = BOSS_LAIR_CENTER
 	-- 村からの道をボスの間まで延ばす
-	part(f, "PathExt", { Size = Vector3.new(8, 0.2, 22), Position = Vector3.new(0, 0.1, -131),
-		Color = C.Path, Material = Enum.Material.Ground })
-	part(f, "Floor", { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 36, 36),
+	part(f, "PathExt", {
+		Size = Vector3.new(8, 0.2, 22),
+		Position = Vector3.new(0, 0.1, -131),
+		Color = C.Path,
+		Material = Enum.Material.Ground,
+	})
+	part(f, "Floor", {
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 36, 36),
 		CFrame = CFrame.new(c.X, 0.2, c.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Slate, Color = Color3.fromRGB(90, 85, 95) })
+		Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(90, 85, 95),
+	})
 	-- 柱とたいまつを円形に並べる。入口（+Z 側）はあける
 	for i = 0, 7 do
 		local a = math.rad(i * 45 + 22.5)
 		if math.cos(a) < 0.9 then
 			local pos = Vector3.new(c.X + math.sin(a) * 16, 0, c.Z + math.cos(a) * 16)
-			part(f, "Pillar", { Size = Vector3.new(2, 10, 2), Position = pos + Vector3.new(0, 5, 0),
-				Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(110, 105, 100) })
-			local torch = part(f, "Torch", { Size = Vector3.new(1, 1, 1), Position = pos + Vector3.new(0, 10.6, 0),
-				Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 140, 40), CanCollide = false })
+			part(f, "Pillar", {
+				Size = Vector3.new(2, 10, 2),
+				Position = pos + Vector3.new(0, 5, 0),
+				Material = Enum.Material.Cobblestone,
+				Color = Color3.fromRGB(110, 105, 100),
+			})
+			local torch = part(f, "Torch", {
+				Size = Vector3.new(1, 1, 1),
+				Position = pos + Vector3.new(0, 10.6, 0),
+				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(255, 140, 40),
+				CanCollide = false,
+			})
 			new("PointLight", { Color = Color3.fromRGB(255, 150, 60), Range = 18, Brightness = 2 }, torch)
 			new("Fire", { Size = 3, Heat = 6 }, torch)
 		end

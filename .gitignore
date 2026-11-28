@@ -6,3 +6,8 @@
 # Rojo / tooling output
 sourcemap.json
 /build/
+# Wally でインストールするパッケージ（wally install で再現する）
+DevPackages/
+Packages/
+# 型チェック用に取ってくる Roblox の型定義
+.luau-lsp/

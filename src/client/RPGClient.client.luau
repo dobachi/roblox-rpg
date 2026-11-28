@@ -27,7 +27,9 @@ local WHITE = Color3.new(1, 1, 1)
 ---------------------------------------------------------------- UI 部品
 local function make(class, props, parent)
 	local o = Instance.new(class)
-	for k, v in pairs(props) do o[k] = v end
+	for k, v in pairs(props) do
+		o[k] = v
+	end
 	o.Parent = parent
 	return o
 end
@@ -40,24 +42,33 @@ local function window(props, parent)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
 	make("UIStroke", { Color = WHITE, Thickness = 3 }, f)
 	make("UIPadding", {
-		PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
-		PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 12),
+		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 8),
+		PaddingBottom = UDim.new(0, 8),
 	}, f)
 	return f
 end
 
 local function text(props, parent)
 	local t = make("TextLabel", {
-		BackgroundTransparency = 1, Font = FONT, TextColor3 = WHITE, TextSize = 22,
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextColor3 = WHITE,
+		TextSize = 22,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, parent)
-	for k, v in pairs(props) do t[k] = v end
+	for k, v in pairs(props) do
+		t[k] = v
+	end
 	return t
 end
 
 local function bar(color, props, parent)
 	local bg = make("Frame", { BackgroundColor3 = Color3.fromRGB(40, 40, 40), BorderSizePixel = 0 }, parent)
-	for k, v in pairs(props) do bg[k] = v end
+	for k, v in pairs(props) do
+		bg[k] = v
+	end
 	make("UICorner", { CornerRadius = UDim.new(0, 4) }, bg)
 	local fill = make("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, bg)
 	make("UICorner", { CornerRadius = UDim.new(0, 4) }, fill)
@@ -69,8 +80,13 @@ end
 
 -- ウィンドウは画面の安全領域（ノッチなどを避けた範囲）に置くが、
 -- 戦闘の暗い背景は画面の端まで塗りたいので、安全領域の外にも描けるようにしておく
-local gui = make("ScreenGui", { Name = "RPG", ResetOnSpawn = false, IgnoreGuiInset = false,
-	ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+local gui = make("ScreenGui", {
+	Name = "RPG",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = false,
+	ClipToDeviceSafeArea = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, player:WaitForChild("PlayerGui"))
 
 -- 画面が小さい（スマホなど）ときは true。配置は下の「画面サイズに合わせた配置」で決める
 local compact = false
@@ -79,28 +95,54 @@ local compact = false
 -- 左上はチャット、右上はプレイヤー一覧が使うので、上部中央に置く。
 -- フィールドでは1行の細いバー（hudBar）にして、正面の遠くの景色（敵やボス）を隠さないようにする。
 -- 戦闘中は詳しい HUD（hud）に切り替える
-local hud = window({ Name = "HUD", Size = UDim2.fromOffset(300, 144), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10, Visible = false }, gui)
+local hud = window({
+	Name = "HUD",
+	Size = UDim2.fromOffset(300, 144),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16),
+	ZIndex = 10,
+	Visible = false,
+}, gui)
 local hudTitle = text({ Size = UDim2.new(1, 0, 0, 24), Text = "" }, hud)
 local hpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 28), TextSize = 18 }, hud)
-local setHP = bar(Color3.fromRGB(80, 220, 100), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 34) }, hud)
+local setHP =
+	bar(Color3.fromRGB(80, 220, 100), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 34) }, hud)
 local mpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 52), TextSize = 18 }, hud)
-local setMP = bar(Color3.fromRGB(80, 150, 255), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 58) }, hud)
+local setMP =
+	bar(Color3.fromRGB(80, 150, 255), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 58) }, hud)
 local expText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 76), TextSize = 18 }, hud)
-local setEXP = bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 82) }, hud)
-local invText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 102), TextSize = 18,
-	TextColor3 = Color3.fromRGB(255, 220, 120) }, hud)
+local setEXP =
+	bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 82) }, hud)
+local invText = text({
+	Size = UDim2.new(1, 0, 0, 20),
+	Position = UDim2.fromOffset(0, 102),
+	TextSize = 18,
+	TextColor3 = Color3.fromRGB(255, 220, 120),
+}, hud)
 
 -- フィールド用の1行バー：名前 Lv ｜ HP ▬ ｜ MP ▬ ｜ EXP ▬ ｜ お金
 local BAR_W, BAR_H = 640, 40
-local hudBar = window({ Name = "HudBar", Size = UDim2.fromOffset(BAR_W, BAR_H), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10 }, gui)
-make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-	Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, hudBar)
+local hudBar = window({
+	Name = "HudBar",
+	Size = UDim2.fromOffset(BAR_W, BAR_H),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16),
+	ZIndex = 10,
+}, gui)
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 6),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, hudBar)
 local function barText(order, width, props)
-	local t = text({ LayoutOrder = order, Size = UDim2.new(0, width, 1, 0), TextSize = 16,
-		TextTruncate = Enum.TextTruncate.AtEnd }, hudBar)
-	for k, v in pairs(props or {}) do t[k] = v end
+	local t = text(
+		{ LayoutOrder = order, Size = UDim2.new(0, width, 1, 0), TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd },
+		hudBar
+	)
+	for k, v in pairs(props or {}) do
+		t[k] = v
+	end
 	return t
 end
 local barTitle = barText(1, 176)
@@ -110,7 +152,8 @@ local barMPText = barText(4, 68)
 local setBarMP = bar(Color3.fromRGB(80, 150, 255), { LayoutOrder = 5, Size = UDim2.fromOffset(44, 8) }, hudBar)
 barText(6, 30, { Text = "EXP" })
 local setBarEXP = bar(Color3.fromRGB(240, 200, 60), { LayoutOrder = 7, Size = UDim2.fromOffset(44, 8) }, hudBar)
-local barGold = barText(8, 52, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) })
+local barGold =
+	barText(8, 52, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) })
 
 -- 戦闘中は、HUD を属性ではなく「いま表示しているメッセージ時点の数値」で描く。
 -- サーバーは結果をすぐ属性に反映するが、メッセージは1行ずつ時間をかけて出すため
@@ -118,20 +161,32 @@ local displayStats = nil -- 戦闘中だけテーブル。nil なら属性をそ
 
 local function refreshHUD()
 	local a = function(n)
-		if displayStats and displayStats[n] ~= nil then return displayStats[n] end
+		if displayStats and displayStats[n] ~= nil then
+			return displayStats[n]
+		end
 		return player:GetAttribute(n) or 0
 	end
-	if player:GetAttribute("Level") == nil then return end
+	if player:GetAttribute("Level") == nil then
+		return
+	end
 	-- エンディングを見たら名前に ★
-	hudTitle.Text = ("%s%s   Lv %d"):format(player:GetAttribute("Cleared") and "★ " or "", player.DisplayName, a("Level"))
+	hudTitle.Text = ("%s%s   Lv %d"):format(
+		player:GetAttribute("Cleared") and "★ " or "",
+		player.DisplayName,
+		a("Level")
+	)
 	hpText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
 	mpText.Text = ("MP %d/%d"):format(a("MP"), a("MaxMP"))
 	expText.Text = ("EXP %d/%d"):format(a("Exp"), a("NextExp"))
 	setHP(a("HP") / math.max(1, a("MaxHP")))
 	setMP(a("MP") / math.max(1, a("MaxMP")))
 	setEXP(a("Exp") / math.max(1, a("NextExp")))
-	invText.Text = ("%dG   薬草×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
-		a("Atk") + a("EquipAtk"), a("Def") + a("EquipDef"))
+	invText.Text = ("%dG   薬草×%d   攻%d 防%d"):format(
+		a("Gold"),
+		a("Herbs"),
+		a("Atk") + a("EquipAtk"),
+		a("Def") + a("EquipDef")
+	)
 	-- フィールド用の1行バー
 	barTitle.Text = hudTitle.Text
 	barHPText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
@@ -146,10 +201,19 @@ refreshHUD()
 
 ---------------------------------------------------------------- クエスト表示（HUD の下）
 -- 1行バーの下、左寄せに置く（画面中央の正面を隠さないため）。位置は「画面サイズに合わせた配置」で決める
-local questWin = window({ Name = "Quest", Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y,
-	AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.5, 0, 0, 168), ZIndex = 10, Visible = false }, gui)
-local questText = text({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18,
-	TextWrapped = true, Text = "" }, questWin)
+local questWin = window({
+	Name = "Quest",
+	Size = UDim2.fromOffset(300, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.new(0.5, 0, 0, 168),
+	ZIndex = 10,
+	Visible = false,
+}, gui)
+local questText = text(
+	{ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18, TextWrapped = true, Text = "" },
+	questWin
+)
 
 local function refreshQuest()
 	local idx = player:GetAttribute("QuestIndex")
@@ -179,30 +243,59 @@ end
 refreshQuest()
 
 ---------------------------------------------------------------- バトル画面
-local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-	Visible = false, ZIndex = 5 }, gui)
+local battle = make(
+	"Frame",
+	{ Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5 },
+	gui
+)
 -- 全滅したときに画面を真っ暗にする板（いちばん手前）
-local blackout = make("Frame", { Name = "Blackout", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
-	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Visible = false }, gui)
+local blackout = make("Frame", {
+	Name = "Blackout",
+	Size = UDim2.new(1, 600, 1, 600),
+	Position = UDim2.fromOffset(-300, -300),
+	BackgroundColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 100,
+	Visible = false,
+}, gui)
 
 -- 暗い背景（安全領域の外まではみ出させて、画面全体を覆う）
-make("Frame", { Name = "Dim", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
-	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0 }, battle)
+make("Frame", {
+	Name = "Dim",
+	Size = UDim2.new(1, 600, 1, 600),
+	Position = UDim2.fromOffset(-300, -300),
+	BackgroundColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = 0.45,
+	BorderSizePixel = 0,
+	ZIndex = 0,
+}, battle)
 
 -- 敵の名前とHP（左上。戦闘中はチャット欄を隠すので空いている。上部中央は HUD が使う）
-local enemyWin = window({ Name = "EnemyWin", Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
-local enemyName = text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
-local setEnemyHP = bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
+local enemyWin =
+	window({ Name = "EnemyWin", Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
+local enemyName =
+	text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
+local setEnemyHP =
+	bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
 
 battle:GetPropertyChangedSignal("Visible"):Connect(refreshQuest)
 
 -- メッセージウィンドウ（下部左）
-local msgWin = window({ Name = "Message", Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
-local msgText = text({ Size = UDim2.fromScale(1, 1), TextYAlignment = Enum.TextYAlignment.Top,
-	TextWrapped = true, TextSize = 24, LineHeight = 1.15, Text = "" }, msgWin)
+local msgWin =
+	window({ Name = "Message", Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
+local msgText = text({
+	Size = UDim2.fromScale(1, 1),
+	TextYAlignment = Enum.TextYAlignment.Top,
+	TextWrapped = true,
+	TextSize = 24,
+	LineHeight = 1.15,
+	Text = "",
+}, msgWin)
 
 -- コマンドウィンドウ（下部右）
-local cmdWin = window({ Name = "Commands", Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
+local cmdWin =
+	window({ Name = "Commands", Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
 local cmdList = make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cmdWin)
 
 -- 戦闘中はチャット欄を隠す（戦闘が終われば戻す）
@@ -225,16 +318,32 @@ end
 
 local function addCommand(order, label, cmd)
 	local b = make("TextButton", {
-		LayoutOrder = order, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
-		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "  " .. label,
-		TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 34),
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextSize = 24,
+		TextColor3 = WHITE,
+		Text = "  " .. label,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		AutoButtonColor = false,
 	}, cmdWin)
 	b:SetAttribute("Label", label)
-	local function lbl() return b:GetAttribute("Label") end
-	b.MouseEnter:Connect(function() if not busy then b.Text = "▶ " .. lbl() end end)
-	b.MouseLeave:Connect(function() b.Text = "  " .. lbl() end)
+	local function lbl()
+		return b:GetAttribute("Label")
+	end
+	b.MouseEnter:Connect(function()
+		if not busy then
+			b.Text = "▶ " .. lbl()
+		end
+	end)
+	b.MouseLeave:Connect(function()
+		b.Text = "  " .. lbl()
+	end)
 	b.Activated:Connect(function()
-		if busy then return end
+		if busy then
+			return
+		end
 		setCommandsEnabled(false)
 		b.Text = "  " .. lbl()
 		BattleCommand:FireServer(cmd)
@@ -261,14 +370,23 @@ refreshHerbButton()
 ---------------------------------------------------------------- お知らせ（画面下に少しの間出る）
 -- バトルと同じ「黒地に白枠」のウィンドウ。文字数に合わせて高さが伸びる
 local noticeWin = window({
-	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
-	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 45, -- フェーズの一覧（40）より手前
+	Name = "Notice",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.new(1, -32, 0, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	Visible = false,
+	ZIndex = 45, -- フェーズの一覧（40）より手前
 }, gui)
 -- 日本語は空白がなく単語の途中で折り返されるので、長いセリフは Config 側で改行を入れる（1行 25 文字まで）
 make("UISizeConstraint", { MaxSize = Vector2.new(640, math.huge) }, noticeWin)
 local noticeLabel = text({
-	Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 24, LineHeight = 1.2,
-	TextWrapped = true, Text = "",
+	Size = UDim2.fromScale(1, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	TextSize = 24,
+	LineHeight = 1.2,
+	TextWrapped = true,
+	Text = "",
 }, noticeWin)
 local noticeSeq = 0
 local function showNotice(msg)
@@ -281,20 +399,38 @@ local function showNotice(msg)
 	noticeWin.Position = UDim2.new(0.5, 0, 1, -above)
 	noticeWin.Visible = true
 	-- 長い文ほど長く表示する
-	task.delay(math.max(3, utf8.len(msg) * 0.12), function()
-		if noticeSeq == my then noticeWin.Visible = false end
+	task.delay(math.max(3, (utf8.len(msg) or #msg) * 0.12), function()
+		if noticeSeq == my then
+			noticeWin.Visible = false
+		end
 	end)
 end
 Notice.OnClientEvent:Connect(showNotice)
 
 ---------------------------------------------------------------- 道具屋
-local shopWin = window({ Name = "Shop", Size = UDim2.fromOffset(420, 300), AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -16), Visible = false, ZIndex = 15 }, gui)
+local shopWin = window({
+	Name = "Shop",
+	Size = UDim2.fromOffset(420, 300),
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Visible = false,
+	ZIndex = 15,
+}, gui)
 local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "道具屋" }, shopWin)
-local shopClose = make("TextButton", { Size = UDim2.fromOffset(32, 30), Position = UDim2.new(1, -32, 0, 0),
-	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×" }, shopWin)
-local shopList = make("Frame", { Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38),
-	BackgroundTransparency = 1 }, shopWin)
+local shopClose = make("TextButton", {
+	Size = UDim2.fromOffset(32, 30),
+	Position = UDim2.new(1, -32, 0, 0),
+	BackgroundTransparency = 1,
+	Font = FONT,
+	TextSize = 26,
+	TextColor3 = WHITE,
+	Text = "×",
+}, shopWin)
+local shopList = make(
+	"Frame",
+	{ Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38), BackgroundTransparency = 1 },
+	shopWin
+)
 make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, shopList)
 
 local shopkeeper = workspace:WaitForChild("Village"):WaitForChild("Shopkeeper")
@@ -311,19 +447,38 @@ player:GetAttributeChangedSignal("Gold"):Connect(refreshShopTitle)
 
 ShopOpen.OnClientEvent:Connect(function(items)
 	for _, c in ipairs(shopList:GetChildren()) do
-		if c:IsA("TextButton") then c:Destroy() end
+		if c:IsA("TextButton") then
+			c:Destroy()
+		end
 	end
 	for i, item in ipairs(items) do
 		local row = make("TextButton", {
-			LayoutOrder = i, Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
-			AutoButtonColor = true, Text = "",
+			LayoutOrder = i,
+			Size = UDim2.new(1, 0, 0, 52),
+			BackgroundColor3 = Color3.fromRGB(35, 35, 70),
+			AutoButtonColor = true,
+			Text = "",
 		}, shopList)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, row)
-		text({ Size = UDim2.new(0.6, 0, 0, 26), Position = UDim2.fromOffset(10, 2), Text = item.Name, TextSize = 22 }, row)
-		text({ Size = UDim2.new(0.6, 0, 0, 20), Position = UDim2.fromOffset(10, 28), Text = item.Desc, TextSize = 16,
-			TextColor3 = Color3.fromRGB(190, 190, 220) }, row)
-		text({ Size = UDim2.new(0.35, 0, 1, 0), Position = UDim2.new(0.62, 0, 0, 0), Text = item.Price .. " G", TextSize = 22,
-			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) }, row)
+		text(
+			{ Size = UDim2.new(0.6, 0, 0, 26), Position = UDim2.fromOffset(10, 2), Text = item.Name, TextSize = 22 },
+			row
+		)
+		text({
+			Size = UDim2.new(0.6, 0, 0, 20),
+			Position = UDim2.fromOffset(10, 28),
+			Text = item.Desc,
+			TextSize = 16,
+			TextColor3 = Color3.fromRGB(190, 190, 220),
+		}, row)
+		text({
+			Size = UDim2.fromScale(0.35, 1),
+			Position = UDim2.fromScale(0.62, 0),
+			Text = item.Price .. " G",
+			TextSize = 22,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = Color3.fromRGB(255, 220, 120),
+		}, row)
 		row.Activated:Connect(function()
 			ShopBuy:FireServer(item.Id)
 		end)
@@ -355,7 +510,8 @@ local CMD_W = 320
 local CMD_ROW_H = 44
 local CMD_H = 16 + CMD_ROW_H * 3 + 4 * 2 -- 上下の余白 + 3行 + 行間
 local cmdGrid = make("UIGridLayout", {
-	CellSize = UDim2.new(0.5, -3, 0, CMD_ROW_H), CellPadding = UDim2.fromOffset(6, 4),
+	CellSize = UDim2.new(0.5, -3, 0, CMD_ROW_H),
+	CellPadding = UDim2.fromOffset(6, 4),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, nil)
 
@@ -376,7 +532,9 @@ battle:GetPropertyChangedSignal("Visible"):Connect(refreshFieldWindows)
 
 local function applyLayout()
 	local size = gui.AbsoluteSize
-	if size.X <= 0 or size.Y <= 0 then return end
+	if size.X <= 0 or size.Y <= 0 then
+		return
+	end
 	compact = size.Y < 560 or size.X < 1000
 	if compact then
 		-- 縮小率: 戦闘中に HUD（高さ144）がコマンド欄の上に収まり、幅も足りる範囲でなるべく大きく
@@ -401,9 +559,13 @@ local function applyLayout()
 		msgWin.Size = UDim2.new(1, -(MARGIN * 3 + CMD_W), 0, CMD_H)
 		msgWin.Position = UDim2.new(0, MARGIN, 1, -MARGIN - CMD_H)
 		msgText.TextSize = 18
-		for _, b in ipairs(buttons) do b.TextSize = 20 end
+		for _, b in ipairs(buttons) do
+			b.TextSize = 20
+		end
 	else
-		for _, sc in pairs(scales) do sc.Scale = 1 end
+		for _, sc in pairs(scales) do
+			sc.Scale = 1
+		end
 		hud.Position = UDim2.new(0.5, 0, 0, 16)
 		hudBar.Position = UDim2.new(0.5, 0, 0, 16)
 		questWin.Position = UDim2.new(0.5, -BAR_W / 2, 0, 16 + BAR_H + 6)
@@ -431,9 +593,17 @@ applyLayout()
 -- サーバーが RPG の属性 DebugEnabled を true にしたときだけ、画面右端に「フェーズ」ボタンを出す
 local RPGFolder = ReplicatedStorage.RPG
 local debugBtn = make("TextButton", {
-	Name = "DebugButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
-	Size = UDim2.fromOffset(96, 40), BackgroundColor3 = Color3.fromRGB(90, 40, 40), Font = FONT, TextSize = 18,
-	TextColor3 = WHITE, Text = "フェーズ", Visible = false, ZIndex = 30,
+	Name = "DebugButton",
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(96, 40),
+	BackgroundColor3 = Color3.fromRGB(90, 40, 40),
+	Font = FONT,
+	TextSize = 18,
+	TextColor3 = WHITE,
+	Text = "フェーズ",
+	Visible = false,
+	ZIndex = 30,
 }, gui)
 make("UICorner", { CornerRadius = UDim.new(0, 8) }, debugBtn)
 make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, debugBtn)
@@ -441,17 +611,47 @@ make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStr
 -- 一覧は2列：左がフェーズ、右が「つよさ」（テスト用のステータス操作）。入りきらない列はスクロールする
 local PANEL_W = 560
 local ROW = 44
-local debugPanel = window({ Name = "DebugPanel", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
-	Size = UDim2.fromOffset(PANEL_W, 200), Visible = false, ZIndex = 40 }, gui)
-local debugClose = make("TextButton", { Name = "Close", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -40, 0, 0),
-	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×", ZIndex = 40 }, debugPanel)
+local debugPanel = window({
+	Name = "DebugPanel",
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(PANEL_W, 200),
+	Visible = false,
+	ZIndex = 40,
+}, gui)
+local debugClose = make("TextButton", {
+	Name = "Close",
+	Size = UDim2.fromOffset(40, 40),
+	Position = UDim2.new(1, -40, 0, 0),
+	BackgroundTransparency = 1,
+	Font = FONT,
+	TextSize = 26,
+	TextColor3 = WHITE,
+	Text = "×",
+	ZIndex = 40,
+}, debugPanel)
 
 local function column(name, title, x, width)
-	text({ Name = name .. "Title", Size = UDim2.new(width, -48 * x, 0, 40), Position = UDim2.new(x, 0, 0, 0),
-		Text = title, TextSize = 18, TextColor3 = Color3.fromRGB(255, 220, 120), ZIndex = 40 }, debugPanel)
-	local list = make("ScrollingFrame", { Name = name, Size = UDim2.new(width, -6, 1, -44), Position = UDim2.new(x, x > 0 and 6 or 0, 0, 44),
-		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 40 }, debugPanel)
+	text({
+		Name = name .. "Title",
+		Size = UDim2.new(width, -48 * x, 0, 40),
+		Position = UDim2.fromScale(x, 0),
+		Text = title,
+		TextSize = 18,
+		TextColor3 = Color3.fromRGB(255, 220, 120),
+		ZIndex = 40,
+	}, debugPanel)
+	local list = make("ScrollingFrame", {
+		Name = name,
+		Size = UDim2.new(width, -6, 1, -44),
+		Position = UDim2.new(x, x > 0 and 6 or 0, 0, 44),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ZIndex = 40,
+	}, debugPanel)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	return list
 end
@@ -460,9 +660,18 @@ local actionList = column("Actions", "強さ", 0.6, 0.4)
 
 local function listButton(parent, order, name, label, color)
 	local b = make("TextButton", {
-		Name = name, LayoutOrder = order, Size = UDim2.new(1, -8, 0, ROW - 4), BackgroundColor3 = color,
-		Font = FONT, TextSize = 18, TextColor3 = WHITE, Text = "  " .. label, TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd, AutoButtonColor = true, ZIndex = 40,
+		Name = name,
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, ROW - 4),
+		BackgroundColor3 = color,
+		Font = FONT,
+		TextSize = 18,
+		TextColor3 = WHITE,
+		Text = "  " .. label,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		AutoButtonColor = true,
+		ZIndex = 40,
 	}, parent)
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 	return b
@@ -496,7 +705,9 @@ player:GetAttributeChangedSignal("DebugPhase"):Connect(refreshDebugButtons)
 local function refreshDebugUI()
 	local enabled = RPGFolder:GetAttribute("DebugEnabled") == true
 	debugBtn.Visible = enabled and not battle.Visible and not debugPanel.Visible
-	if not enabled or battle.Visible then debugPanel.Visible = false end
+	if not enabled or battle.Visible then
+		debugPanel.Visible = false
+	end
 	local maxH = math.max(120, gui.AbsoluteSize.Y - 16)
 	local maxW = math.max(300, gui.AbsoluteSize.X - 16)
 	debugPanel.Size = UDim2.fromOffset(math.min(PANEL_W, maxW), math.min(16 + 44 + LIST_H, maxH))
@@ -524,9 +735,14 @@ refreshDebugUI()
 local enemyMaxHP = 1
 local enemyStroke = enemyWin:FindFirstChildOfClass("UIStroke")
 -- 画面全体を一瞬染める板（戦闘画面のいちばん上）
-local flashPanel = make("Frame", { Name = "Flash", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
+local flashPanel = make("Frame", {
+	Name = "Flash",
+	Size = UDim2.new(1, 600, 1, 600),
+	Position = UDim2.fromOffset(-300, -300),
 	BackgroundTransparency = 1,
-	BorderSizePixel = 0, ZIndex = 50 }, battle)
+	BorderSizePixel = 0,
+	ZIndex = 50,
+}, battle)
 
 local function flash(color, alpha, duration)
 	flashPanel.BackgroundColor3 = color
@@ -559,14 +775,25 @@ end
 local function popNumber(textValue, color, anchor)
 	local pos = anchor.AbsolutePosition + anchor.AbsoluteSize / 2 - gui.AbsolutePosition
 	local label = make("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pos.X, pos.Y),
-		Size = UDim2.fromOffset(160, 50), BackgroundTransparency = 1, Font = FONT, TextSize = 44,
-		Text = textValue, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 60,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(pos.X, pos.Y),
+		Size = UDim2.fromOffset(160, 50),
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextSize = 44,
+		Text = textValue,
+		TextColor3 = color,
+		TextStrokeTransparency = 0,
+		ZIndex = 60,
 	}, gui)
 	TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = UDim2.fromOffset(pos.X, pos.Y - 60), TextTransparency = 1, TextStrokeTransparency = 1,
+		Position = UDim2.fromOffset(pos.X, pos.Y - 60),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
 	}):Play()
-	task.delay(1, function() label:Destroy() end)
+	task.delay(1, function()
+		label:Destroy()
+	end)
 end
 
 -- 敵ウィンドウの名前を点滅させる
@@ -607,7 +834,9 @@ function FX.charge()
 	-- 敵ウィンドウの枠が赤く脈打つ
 	task.spawn(function()
 		for _ = 1, 3 do
-			TweenService:Create(enemyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 80, 40), Thickness = 6 }):Play()
+			TweenService
+				:Create(enemyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 80, 40), Thickness = 6 })
+				:Play()
 			task.wait(0.15)
 			TweenService:Create(enemyStroke, TweenInfo.new(0.15), { Color = WHITE, Thickness = 3 }):Play()
 			task.wait(0.15)
@@ -633,7 +862,9 @@ end
 
 local function playFx(fx)
 	local fn = fx and FX[fx.kind]
-	if not fn then return end
+	if not fn then
+		return
+	end
 	-- 検証用に、出した演出の回数を記録しておく
 	gui:SetAttribute("Fx_" .. fx.kind, (gui:GetAttribute("Fx_" .. fx.kind) or 0) + 1)
 	if fx.hp then
@@ -648,7 +879,9 @@ local function pushLines(newLines)
 	for _, l in ipairs(newLines) do
 		local isTable = typeof(l) == "table"
 		table.insert(lines, isTable and l.text or l)
-		while #lines > 4 do table.remove(lines, 1) end
+		while #lines > 4 do
+			table.remove(lines, 1)
+		end
 		msgText.Text = table.concat(lines, "\n")
 		-- この行の時点の数値で HUD を描きなおす
 		if isTable and l.st then
@@ -656,7 +889,9 @@ local function pushLines(newLines)
 			refreshHUD()
 			refreshHerbButton()
 		end
-		if isTable then playFx(l.fx) end
+		if isTable then
+			playFx(l.fx)
+		end
 		task.wait(MESSAGE_DELAY)
 	end
 end
@@ -666,11 +901,16 @@ local queue = {}
 local running = false
 local function enqueue(fn)
 	table.insert(queue, fn)
-	if running then return end
+	if running then
+		return
+	end
 	running = true
 	task.spawn(function()
 		while #queue > 0 do
-			table.remove(queue, 1)()
+			local job = table.remove(queue, 1)
+			if job then
+				job()
+			end
 		end
 		running = false
 	end)
@@ -681,7 +921,9 @@ local currentBattleIsBoss = false
 local function bossCinematic()
 	local king = workspace:FindFirstChild("Enemies") and workspace.Enemies:FindFirstChild("GoblinKing")
 	local camera = workspace.CurrentCamera
-	if not king then return end
+	if not king then
+		return
+	end
 	gui:SetAttribute("Fx_bossCinematic", (gui:GetAttribute("Fx_bossCinematic") or 0) + 1)
 	local target = king:GetPivot().Position
 	-- ボスの正面（入口側 +Z）の斜め上から見下ろす
@@ -723,7 +965,9 @@ BattleUpdate.OnClientEvent:Connect(function(data)
 	enqueue(function()
 		pushLines(data.log)
 		setEnemyHP(data.enemyHP / data.enemyMaxHP)
-		if #data.log > 0 then setCommandsEnabled(true) end
+		if #data.log > 0 then
+			setCommandsEnabled(true)
+		end
 	end)
 end)
 
@@ -737,7 +981,9 @@ BattleEnd.OnClientEvent:Connect(function(data)
 			TweenService:Create(blackout, TweenInfo.new(0.8), { BackgroundTransparency = 0 }):Play()
 			task.wait(0.9)
 			local t = os.clock()
-			while player:GetAttribute("Downed") and os.clock() - t < 6 do task.wait(0.1) end
+			while player:GetAttribute("Downed") and os.clock() - t < 6 do
+				task.wait(0.1)
+			end
 			battle.Visible = false
 			displayStats = nil
 			refreshHUD()
@@ -745,7 +991,9 @@ BattleEnd.OnClientEvent:Connect(function(data)
 			task.wait(0.3)
 			local fade = TweenService:Create(blackout, TweenInfo.new(1), { BackgroundTransparency = 1 })
 			fade:Play()
-			fade.Completed:Connect(function() blackout.Visible = false end)
+			fade.Completed:Connect(function()
+				blackout.Visible = false
+			end)
 		end
 		battle.Visible = false
 		displayStats = nil
@@ -778,7 +1026,12 @@ local function fireworks()
 	holder.Size = Vector3.new(1, 1, 1)
 	holder.Position = Vector3.new(center.X, 24, center.Z)
 	holder.Parent = workspace
-	local colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 220, 90), Color3.fromRGB(110, 200, 255), Color3.fromRGB(150, 255, 140) }
+	local colors = {
+		Color3.fromRGB(255, 90, 90),
+		Color3.fromRGB(255, 220, 90),
+		Color3.fromRGB(110, 200, 255),
+		Color3.fromRGB(150, 255, 140),
+	}
 	task.spawn(function()
 		for i = 1, 10 do
 			local att = Instance.new("Attachment")
@@ -806,7 +1059,9 @@ end
 local function playEnding(stats)
 	local E = Config.Ending
 	-- サーバーがエンディングを取り消したら（デバッグでフェーズを切り替えたときなど）、途中でやめて元の画面に戻す
-	if not player:GetAttribute("InEnding") then return end
+	if not player:GetAttribute("InEnding") then
+		return
+	end
 	-- 小さい画面では文字を小さくする（元の画面を隠す前に大きさを測る）
 	local small = gui.AbsoluteSize.Y < 500
 	-- 元の画面とタッチ操作を隠す
@@ -814,16 +1069,37 @@ local function playEnding(stats)
 	setChatVisible(false)
 	GuiService.TouchControlsEnabled = false
 
-	local eg = make("ScreenGui", { Name = "Ending", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10,
-		ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player.PlayerGui)
-	local bg = make("Frame", { Name = "Black", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
-		BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, eg)
+	local eg = make("ScreenGui", {
+		Name = "Ending",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 10,
+		ClipToDeviceSafeArea = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, player.PlayerGui)
+	local bg = make("Frame", {
+		Name = "Black",
+		Size = UDim2.new(1, 600, 1, 600),
+		Position = UDim2.fromOffset(-300, -300),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, eg)
 	-- 文章は画面の中央に縦に並べる
 	local lineSize = small and 20 or 30
-	local body = make("Frame", { Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -32, 1, -32), BackgroundTransparency = 1 }, eg)
-	make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, small and 4 or 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+	local body = make("Frame", {
+		Name = "Body",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -32, 1, -32),
+		BackgroundTransparency = 1,
+	}, eg)
+	make("UIListLayout", {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, small and 4 or 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, body)
 
 	local function abort()
 		gui.Enabled = true
@@ -835,7 +1111,9 @@ local function playEnding(stats)
 	local function waitOrCancel(t)
 		local t0 = os.clock()
 		while os.clock() - t0 < t do
-			if not player:GetAttribute("InEnding") then return true end
+			if not player:GetAttribute("InEnding") then
+				return true
+			end
 			task.wait(0.1)
 		end
 		return false
@@ -845,41 +1123,76 @@ local function playEnding(stats)
 	local function addLine(textValue, size, color)
 		order += 1
 		local t = make("TextLabel", {
-			LayoutOrder = order, Size = UDim2.new(1, 0, 0, size + 8), BackgroundTransparency = 1, Font = FONT,
-			TextSize = size, TextColor3 = color or WHITE, Text = textValue, TextTransparency = 1, TextWrapped = true,
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, size + 8),
+			BackgroundTransparency = 1,
+			Font = FONT,
+			TextSize = size,
+			TextColor3 = color or WHITE,
+			Text = textValue,
+			TextTransparency = 1,
+			TextWrapped = true,
 		}, body)
 		TweenService:Create(t, TweenInfo.new(1), { TextTransparency = 0 }):Play()
 		return t
 	end
 
 	TweenService:Create(bg, TweenInfo.new(E.FadeTime), { BackgroundTransparency = 0 }):Play()
-	if waitOrCancel(E.FadeTime + 0.5) then return abort() end
+	if waitOrCancel(E.FadeTime + 0.5) then
+		return abort()
+	end
 	for _, line in ipairs(E.Lines) do
 		addLine(line, lineSize)
-		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then return abort() end
+		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then
+			return abort()
+		end
 	end
-	if waitOrCancel(E.LineInterval / 2) then return abort() end
+	if waitOrCancel(E.LineInterval / 2) then
+		return abort()
+	end
 	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
-	addLine(("Lv %d　　倒した魔物 %d 匹　　所持金 %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
-		small and 16 or 22, Color3.fromRGB(255, 220, 120))
-	if waitOrCancel(E.LineInterval) then return abort() end
+	addLine(
+		("Lv %d　　倒した魔物 %d 匹　　所持金 %d G"):format(
+			stats.level or 0,
+			stats.kills or 0,
+			stats.gold or 0
+		),
+		small and 16 or 22,
+		Color3.fromRGB(255, 220, 120)
+	)
+	if waitOrCancel(E.LineInterval) then
+		return abort()
+	end
 	addLine("〜 おしまい 〜", small and 28 or 44)
 	addLine("Thank you for playing!", small and 16 or 22, Color3.fromRGB(190, 190, 220))
-	if waitOrCancel(E.LineInterval) then return abort() end
+	if waitOrCancel(E.LineInterval) then
+		return abort()
+	end
 
 	order += 1
 	local btn = make("TextButton", {
-		Name = "Continue", LayoutOrder = order, Size = UDim2.fromOffset(220, 48), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
-		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "続ける", AutoButtonColor = true,
+		Name = "Continue",
+		LayoutOrder = order,
+		Size = UDim2.fromOffset(220, 48),
+		BackgroundColor3 = Color3.fromRGB(35, 35, 70),
+		Font = FONT,
+		TextSize = 24,
+		TextColor3 = WHITE,
+		Text = "続ける",
+		AutoButtonColor = true,
 	}, body)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, btn)
 	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 	eg:SetAttribute("Ready", true) -- 検証用：ボタンまで出た
 
 	local clicked = false
-	btn.Activated:Connect(function() clicked = true end)
+	btn.Activated:Connect(function()
+		clicked = true
+	end)
 	while not clicked do
-		if not player:GetAttribute("InEnding") then return abort() end
+		if not player:GetAttribute("InEnding") then
+			return abort()
+		end
 		task.wait(0.1)
 	end
 	btn.Active = false
@@ -897,6 +1210,7 @@ local function playEnding(stats)
 	fireworks()
 	task.wait(1.6)
 	eg:Destroy()
+	return
 end
 
 Ending.OnClientEvent:Connect(function(stats)

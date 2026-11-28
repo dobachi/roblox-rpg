@@ -46,7 +46,11 @@ local function wander(enemy)
 				local goal = CFrame.lookAt(target, target + delta.Unit)
 				root.CFrame = CFrame.lookAt(from, from + delta.Unit)
 				enemy:SetAttribute("Moving", true)
-				local tween = TweenService:Create(root, TweenInfo.new(delta.Magnitude / Config.WanderSpeed, Enum.EasingStyle.Linear), { CFrame = goal })
+				local tween = TweenService:Create(
+					root,
+					TweenInfo.new(delta.Magnitude / Config.WanderSpeed, Enum.EasingStyle.Linear),
+					{ CFrame = goal }
+				)
 				tween:Play()
 				-- 歩いている途中で戦闘が始まったら、その場で止まる
 				while tween.PlaybackState == Enum.PlaybackState.Playing do
@@ -63,9 +67,13 @@ local function wander(enemy)
 end
 
 local function setup(enemy)
-	if not enemy:IsA("Model") or not enemy.PrimaryPart then return end
+	if not enemy:IsA("Model") or not enemy.PrimaryPart then
+		return
+	end
 	local def = Config.Enemies[enemy:GetAttribute("EnemyType")]
-	if not def or def.Boss then return end
+	if not def or def.Boss then
+		return
+	end
 	rig(enemy)
 	task.spawn(wander, enemy)
 end

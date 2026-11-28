@@ -19,12 +19,12 @@ SaveService.Fields = {
 	QuestIndex = "number",
 	QuestState = "string",
 	QuestCount = "number",
-	Kills = "number",     -- 倒した敵の数
-	Cleared = "boolean",  -- エンディングを見たか
+	Kills = "number", -- 倒した敵の数
+	Cleared = "boolean", -- エンディングを見たか
 }
 
-local store = nil      -- DataStore（使えないときは nil）
-local memory = {}      -- 代わりの保存先
+local store = nil -- DataStore（使えないときは nil）
+local memory = {} -- 代わりの保存先
 SaveService.Mode = "memory"
 
 do
@@ -38,7 +38,10 @@ do
 		store = result
 		SaveService.Mode = "datastore"
 	else
-		warn("[SaveService] DataStore が使えないため、メモリに保存します（サーバー終了で消えます）: " .. tostring(result))
+		warn(
+			"[SaveService] DataStore が使えないため、メモリに保存します（サーバー終了で消えます）: "
+				.. tostring(result)
+		)
 	end
 end
 

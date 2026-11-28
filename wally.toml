@@ -1,0 +1,9 @@
+[package]
+name = "dobachi/roblox-rpg"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+private = true
+
+# 依存パッケージ（公開時に ProfileStore などをここに足す）
+[dependencies]

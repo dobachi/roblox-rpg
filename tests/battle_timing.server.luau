@@ -6,11 +6,16 @@
 local scene = "lose"
 local p = game.Players:GetPlayers()[1]
 local t0 = os.clock()
-while not p:GetAttribute("DataLoaded") and os.clock() - t0 < 15 do task.wait(0.2) end
+while not p:GetAttribute("DataLoaded") and os.clock() - t0 < 15 do
+	task.wait(0.2)
+end
 if scene == "lose" then
-	p:SetAttribute("Gold", 100); p:SetAttribute("HP", 1)
+	p:SetAttribute("Gold", 100)
+	p:SetAttribute("HP", 1)
 else
-	p:SetAttribute("Gold", 10); p:SetAttribute("Atk", 12); p:SetAttribute("HP", 20)
+	p:SetAttribute("Gold", 10)
+	p:SetAttribute("Atk", 12)
+	p:SetAttribute("HP", 20)
 end
 p.Character:PivotTo(CFrame.new(40, 4, -60))
 task.wait(1)

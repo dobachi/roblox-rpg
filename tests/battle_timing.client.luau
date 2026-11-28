@@ -11,10 +11,18 @@ local function hudText()
 	local hp, gold, exp, lv
 	for _, d in ipairs(hud:GetChildren()) do
 		if d:IsA("TextLabel") then
-			if d.Text:find("^HP ") then hp = d.Text end
-			if d.Text:find("^EXP ") then exp = d.Text end
-			if d.Text:find("G ") then gold = d.Text:match("^(%d+)G") end
-			if d.Text:find("Lv ") then lv = d.Text:match("Lv (%d+)") end
+			if d.Text:find("^HP ") then
+				hp = d.Text
+			end
+			if d.Text:find("^EXP ") then
+				exp = d.Text
+			end
+			if d.Text:find("G ") then
+				gold = d.Text:match("^(%d+)G")
+			end
+			if d.Text:find("Lv ") then
+				lv = d.Text:match("Lv (%d+)")
+			end
 		end
 	end
 	return hp, gold, exp, lv
@@ -31,7 +39,13 @@ task.spawn(function()
 			local lines = string.split(msg.Text, "\n")
 			local hp, gold, exp, lv = hudText()
 			table.insert(_G.rec, {
-				t = os.clock(), line = lines[#lines], hp = hp, gold = gold, exp = exp, lv = lv, jumped = jumped == true,
+				t = os.clock(),
+				line = lines[#lines],
+				hp = hp,
+				gold = gold,
+				exp = exp,
+				lv = lv,
+				jumped = jumped == true,
 				black = gui.Blackout.Visible and gui.Blackout.BackgroundTransparency or 1,
 			})
 		end
@@ -43,11 +57,24 @@ end)
 _G.battleTimingReport = function()
 	local t = os.clock()
 	task.wait(1)
-	while (gui.Battle.Visible or gui.Blackout.Visible) and os.clock() - t < 40 do task.wait(0.1) end
+	while (gui.Battle.Visible or gui.Blackout.Visible) and os.clock() - t < 40 do
+		task.wait(0.1)
+	end
 	local out, t0 = {}, _G.rec[1] and _G.rec[1].t or 0
 	for _, r in ipairs(_G.rec) do
-		table.insert(out, ("%.1fs %s | Lv%s %s | %s | %sG | black=%.2f%s"):format(r.t - t0, r.line, tostring(r.lv), tostring(r.hp),
-			tostring(r.exp), tostring(r.gold), r.black, r.jumped and " ★位置が飛んだ" or ""))
+		table.insert(
+			out,
+			("%.1fs %s | Lv%s %s | %s | %sG | black=%.2f%s"):format(
+				r.t - t0,
+				r.line,
+				tostring(r.lv),
+				tostring(r.hp),
+				tostring(r.exp),
+				tostring(r.gold),
+				r.black,
+				r.jumped and " ★位置が飛んだ" or ""
+			)
+		)
 	end
 	return table.concat(out, "\n")
 end

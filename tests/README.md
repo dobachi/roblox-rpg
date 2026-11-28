@@ -1,5 +1,21 @@
 # 検証スクリプト
 
+## 単体テスト（unit/）
+
+純粋な計算や判定を確かめる。Roblox 公式スキル（rbx-unit-test）の組み込みテスト環境を使う。
+`tests/unit/` は Rojo で `ServerStorage.UnitTest` に同期される（公開したゲームのプレイヤーには届かない）。
+
+- テストを足す: `tests/unit/Cases/<モジュール名>_Test.luau` を作り、`return function(t) t.test("…", function() t.expect.equal(…) end) end` の形で書く
+- 実行: テストプレイ中に **Server** で `return require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)` → 返り値の `failed` が 0 なら PASS。行ごとの結果は出力ウィンドウに出る
+- Jest-Lua を使わない理由: 内部で `loadstring()` を使うため、ゲーム全体の `LoadStringEnabled` をオンにする必要がある（公開するゲームでは安全のためオフにしておきたい）
+
+## 静的チェック（scripts/check.sh）
+
+コードを変えたら `scripts/check.sh` を流す（書式・Selene・Rojo の構成・型チェック）。すべて PASS で終了コード 0。
+書式だけなら `scripts/check.sh --fix` で自動で直せる。
+
+## シナリオの検証（以下）
+
 テストプレイ中に Studio MCP の `execute_luau` で実行する（Rojo の同期対象ではない）。
 Server 側の `ServerStorage.RPGTest`（Studio のときだけ作られるフック）を使う。
 

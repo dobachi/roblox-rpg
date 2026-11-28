@@ -1313,7 +1313,9 @@ local WHITE = Color3.new(1, 1, 1)
 ---------------------------------------------------------------- UI 部品
 local function make(class, props, parent)
 	local o = Instance.new(class)
-	for k, v in pairs(props) do o[k] = v end
+	for k, v in pairs(props) do
+		o[k] = v
+	end
 	o.Parent = parent
 	return o
 end
@@ -1326,24 +1328,33 @@ local function window(props, parent)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
 	make("UIStroke", { Color = WHITE, Thickness = 3 }, f)
 	make("UIPadding", {
-		PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
-		PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 12),
+		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 8),
+		PaddingBottom = UDim.new(0, 8),
 	}, f)
 	return f
 end
 
 local function text(props, parent)
 	local t = make("TextLabel", {
-		BackgroundTransparency = 1, Font = FONT, TextColor3 = WHITE, TextSize = 22,
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextColor3 = WHITE,
+		TextSize = 22,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, parent)
-	for k, v in pairs(props) do t[k] = v end
+	for k, v in pairs(props) do
+		t[k] = v
+	end
 	return t
 end
 
 local function bar(color, props, parent)
 	local bg = make("Frame", { BackgroundColor3 = Color3.fromRGB(40, 40, 40), BorderSizePixel = 0 }, parent)
-	for k, v in pairs(props) do bg[k] = v end
+	for k, v in pairs(props) do
+		bg[k] = v
+	end
 	make("UICorner", { CornerRadius = UDim.new(0, 4) }, bg)
 	local fill = make("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, bg)
 	make("UICorner", { CornerRadius = UDim.new(0, 4) }, fill)
@@ -1355,8 +1366,13 @@ end
 
 -- ウィンドウは画面の安全領域（ノッチなどを避けた範囲）に置くが、
 -- 戦闘の暗い背景は画面の端まで塗りたいので、安全領域の外にも描けるようにしておく
-local gui = make("ScreenGui", { Name = "RPG", ResetOnSpawn = false, IgnoreGuiInset = false,
-	ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+local gui = make("ScreenGui", {
+	Name = "RPG",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = false,
+	ClipToDeviceSafeArea = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, player:WaitForChild("PlayerGui"))
 
 -- 画面が小さい（スマホなど）ときは true。配置は下の「画面サイズに合わせた配置」で決める
 local compact = false
@@ -1365,28 +1381,54 @@ local compact = false
 -- 左上はチャット、右上はプレイヤー一覧が使うので、上部中央に置く。
 -- フィールドでは1行の細いバー（hudBar）にして、正面の遠くの景色（敵やボス）を隠さないようにする。
 -- 戦闘中は詳しい HUD（hud）に切り替える
-local hud = window({ Name = "HUD", Size = UDim2.fromOffset(300, 144), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10, Visible = false }, gui)
+local hud = window({
+	Name = "HUD",
+	Size = UDim2.fromOffset(300, 144),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16),
+	ZIndex = 10,
+	Visible = false,
+}, gui)
 local hudTitle = text({ Size = UDim2.new(1, 0, 0, 24), Text = "" }, hud)
 local hpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 28), TextSize = 18 }, hud)
-local setHP = bar(Color3.fromRGB(80, 220, 100), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 34) }, hud)
+local setHP =
+	bar(Color3.fromRGB(80, 220, 100), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 34) }, hud)
 local mpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 52), TextSize = 18 }, hud)
-local setMP = bar(Color3.fromRGB(80, 150, 255), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 58) }, hud)
+local setMP =
+	bar(Color3.fromRGB(80, 150, 255), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 58) }, hud)
 local expText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 76), TextSize = 18 }, hud)
-local setEXP = bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 82) }, hud)
-local invText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 102), TextSize = 18,
-	TextColor3 = Color3.fromRGB(255, 220, 120) }, hud)
+local setEXP =
+	bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 82) }, hud)
+local invText = text({
+	Size = UDim2.new(1, 0, 0, 20),
+	Position = UDim2.fromOffset(0, 102),
+	TextSize = 18,
+	TextColor3 = Color3.fromRGB(255, 220, 120),
+}, hud)
 
 -- フィールド用の1行バー：名前 Lv ｜ HP ▬ ｜ MP ▬ ｜ EXP ▬ ｜ お金
 local BAR_W, BAR_H = 640, 40
-local hudBar = window({ Name = "HudBar", Size = UDim2.fromOffset(BAR_W, BAR_H), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10 }, gui)
-make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-	Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, hudBar)
+local hudBar = window({
+	Name = "HudBar",
+	Size = UDim2.fromOffset(BAR_W, BAR_H),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16),
+	ZIndex = 10,
+}, gui)
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 6),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, hudBar)
 local function barText(order, width, props)
-	local t = text({ LayoutOrder = order, Size = UDim2.new(0, width, 1, 0), TextSize = 16,
-		TextTruncate = Enum.TextTruncate.AtEnd }, hudBar)
-	for k, v in pairs(props or {}) do t[k] = v end
+	local t = text(
+		{ LayoutOrder = order, Size = UDim2.new(0, width, 1, 0), TextSize = 16, TextTruncate = Enum.TextTruncate.AtEnd },
+		hudBar
+	)
+	for k, v in pairs(props or {}) do
+		t[k] = v
+	end
 	return t
 end
 local barTitle = barText(1, 176)
@@ -1396,7 +1438,8 @@ local barMPText = barText(4, 68)
 local setBarMP = bar(Color3.fromRGB(80, 150, 255), { LayoutOrder = 5, Size = UDim2.fromOffset(44, 8) }, hudBar)
 barText(6, 30, { Text = "EXP" })
 local setBarEXP = bar(Color3.fromRGB(240, 200, 60), { LayoutOrder = 7, Size = UDim2.fromOffset(44, 8) }, hudBar)
-local barGold = barText(8, 52, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) })
+local barGold =
+	barText(8, 52, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) })
 
 -- 戦闘中は、HUD を属性ではなく「いま表示しているメッセージ時点の数値」で描く。
 -- サーバーは結果をすぐ属性に反映するが、メッセージは1行ずつ時間をかけて出すため
@@ -1404,20 +1447,32 @@ local displayStats = nil -- 戦闘中だけテーブル。nil なら属性をそ
 
 local function refreshHUD()
 	local a = function(n)
-		if displayStats and displayStats[n] ~= nil then return displayStats[n] end
+		if displayStats and displayStats[n] ~= nil then
+			return displayStats[n]
+		end
 		return player:GetAttribute(n) or 0
 	end
-	if player:GetAttribute("Level") == nil then return end
+	if player:GetAttribute("Level") == nil then
+		return
+	end
 	-- エンディングを見たら名前に ★
-	hudTitle.Text = ("%s%s   Lv %d"):format(player:GetAttribute("Cleared") and "★ " or "", player.DisplayName, a("Level"))
+	hudTitle.Text = ("%s%s   Lv %d"):format(
+		player:GetAttribute("Cleared") and "★ " or "",
+		player.DisplayName,
+		a("Level")
+	)
 	hpText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
 	mpText.Text = ("MP %d/%d"):format(a("MP"), a("MaxMP"))
 	expText.Text = ("EXP %d/%d"):format(a("Exp"), a("NextExp"))
 	setHP(a("HP") / math.max(1, a("MaxHP")))
 	setMP(a("MP") / math.max(1, a("MaxMP")))
 	setEXP(a("Exp") / math.max(1, a("NextExp")))
-	invText.Text = ("%dG   薬草×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
-		a("Atk") + a("EquipAtk"), a("Def") + a("EquipDef"))
+	invText.Text = ("%dG   薬草×%d   攻%d 防%d"):format(
+		a("Gold"),
+		a("Herbs"),
+		a("Atk") + a("EquipAtk"),
+		a("Def") + a("EquipDef")
+	)
 	-- フィールド用の1行バー
 	barTitle.Text = hudTitle.Text
 	barHPText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
@@ -1432,10 +1487,19 @@ refreshHUD()
 
 ---------------------------------------------------------------- クエスト表示（HUD の下）
 -- 1行バーの下、左寄せに置く（画面中央の正面を隠さないため）。位置は「画面サイズに合わせた配置」で決める
-local questWin = window({ Name = "Quest", Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y,
-	AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.5, 0, 0, 168), ZIndex = 10, Visible = false }, gui)
-local questText = text({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18,
-	TextWrapped = true, Text = "" }, questWin)
+local questWin = window({
+	Name = "Quest",
+	Size = UDim2.fromOffset(300, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.new(0.5, 0, 0, 168),
+	ZIndex = 10,
+	Visible = false,
+}, gui)
+local questText = text(
+	{ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18, TextWrapped = true, Text = "" },
+	questWin
+)
 
 local function refreshQuest()
 	local idx = player:GetAttribute("QuestIndex")
@@ -1465,30 +1529,59 @@ end
 refreshQuest()
 
 ---------------------------------------------------------------- バトル画面
-local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
-	Visible = false, ZIndex = 5 }, gui)
+local battle = make(
+	"Frame",
+	{ Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5 },
+	gui
+)
 -- 全滅したときに画面を真っ暗にする板（いちばん手前）
-local blackout = make("Frame", { Name = "Blackout", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
-	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Visible = false }, gui)
+local blackout = make("Frame", {
+	Name = "Blackout",
+	Size = UDim2.new(1, 600, 1, 600),
+	Position = UDim2.fromOffset(-300, -300),
+	BackgroundColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 100,
+	Visible = false,
+}, gui)
 
 -- 暗い背景（安全領域の外まではみ出させて、画面全体を覆う）
-make("Frame", { Name = "Dim", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
-	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0 }, battle)
+make("Frame", {
+	Name = "Dim",
+	Size = UDim2.new(1, 600, 1, 600),
+	Position = UDim2.fromOffset(-300, -300),
+	BackgroundColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = 0.45,
+	BorderSizePixel = 0,
+	ZIndex = 0,
+}, battle)
 
 -- 敵の名前とHP（左上。戦闘中はチャット欄を隠すので空いている。上部中央は HUD が使う）
-local enemyWin = window({ Name = "EnemyWin", Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
-local enemyName = text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
-local setEnemyHP = bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
+local enemyWin =
+	window({ Name = "EnemyWin", Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
+local enemyName =
+	text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
+local setEnemyHP =
+	bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
 
 battle:GetPropertyChangedSignal("Visible"):Connect(refreshQuest)
 
 -- メッセージウィンドウ（下部左）
-local msgWin = window({ Name = "Message", Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
-local msgText = text({ Size = UDim2.fromScale(1, 1), TextYAlignment = Enum.TextYAlignment.Top,
-	TextWrapped = true, TextSize = 24, LineHeight = 1.15, Text = "" }, msgWin)
+local msgWin =
+	window({ Name = "Message", Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
+local msgText = text({
+	Size = UDim2.fromScale(1, 1),
+	TextYAlignment = Enum.TextYAlignment.Top,
+	TextWrapped = true,
+	TextSize = 24,
+	LineHeight = 1.15,
+	Text = "",
+}, msgWin)
 
 -- コマンドウィンドウ（下部右）
-local cmdWin = window({ Name = "Commands", Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
+local cmdWin =
+	window({ Name = "Commands", Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
 local cmdList = make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cmdWin)
 
 -- 戦闘中はチャット欄を隠す（戦闘が終われば戻す）
@@ -1511,16 +1604,32 @@ end
 
 local function addCommand(order, label, cmd)
 	local b = make("TextButton", {
-		LayoutOrder = order, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
-		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "  " .. label,
-		TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 34),
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextSize = 24,
+		TextColor3 = WHITE,
+		Text = "  " .. label,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		AutoButtonColor = false,
 	}, cmdWin)
 	b:SetAttribute("Label", label)
-	local function lbl() return b:GetAttribute("Label") end
-	b.MouseEnter:Connect(function() if not busy then b.Text = "▶ " .. lbl() end end)
-	b.MouseLeave:Connect(function() b.Text = "  " .. lbl() end)
+	local function lbl()
+		return b:GetAttribute("Label")
+	end
+	b.MouseEnter:Connect(function()
+		if not busy then
+			b.Text = "▶ " .. lbl()
+		end
+	end)
+	b.MouseLeave:Connect(function()
+		b.Text = "  " .. lbl()
+	end)
 	b.Activated:Connect(function()
-		if busy then return end
+		if busy then
+			return
+		end
 		setCommandsEnabled(false)
 		b.Text = "  " .. lbl()
 		BattleCommand:FireServer(cmd)
@@ -1547,14 +1656,23 @@ refreshHerbButton()
 ---------------------------------------------------------------- お知らせ（画面下に少しの間出る）
 -- バトルと同じ「黒地に白枠」のウィンドウ。文字数に合わせて高さが伸びる
 local noticeWin = window({
-	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
-	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 45, -- フェーズの一覧（40）より手前
+	Name = "Notice",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.new(1, -32, 0, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	Visible = false,
+	ZIndex = 45, -- フェーズの一覧（40）より手前
 }, gui)
 -- 日本語は空白がなく単語の途中で折り返されるので、長いセリフは Config 側で改行を入れる（1行 25 文字まで）
 make("UISizeConstraint", { MaxSize = Vector2.new(640, math.huge) }, noticeWin)
 local noticeLabel = text({
-	Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 24, LineHeight = 1.2,
-	TextWrapped = true, Text = "",
+	Size = UDim2.fromScale(1, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	TextSize = 24,
+	LineHeight = 1.2,
+	TextWrapped = true,
+	Text = "",
 }, noticeWin)
 local noticeSeq = 0
 local function showNotice(msg)
@@ -1567,20 +1685,38 @@ local function showNotice(msg)
 	noticeWin.Position = UDim2.new(0.5, 0, 1, -above)
 	noticeWin.Visible = true
 	-- 長い文ほど長く表示する
-	task.delay(math.max(3, utf8.len(msg) * 0.12), function()
-		if noticeSeq == my then noticeWin.Visible = false end
+	task.delay(math.max(3, (utf8.len(msg) or #msg) * 0.12), function()
+		if noticeSeq == my then
+			noticeWin.Visible = false
+		end
 	end)
 end
 Notice.OnClientEvent:Connect(showNotice)
 
 ---------------------------------------------------------------- 道具屋
-local shopWin = window({ Name = "Shop", Size = UDim2.fromOffset(420, 300), AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -16), Visible = false, ZIndex = 15 }, gui)
+local shopWin = window({
+	Name = "Shop",
+	Size = UDim2.fromOffset(420, 300),
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Visible = false,
+	ZIndex = 15,
+}, gui)
 local shopTitle = text({ Size = UDim2.new(1, -40, 0, 30), TextSize = 24, Text = "道具屋" }, shopWin)
-local shopClose = make("TextButton", { Size = UDim2.fromOffset(32, 30), Position = UDim2.new(1, -32, 0, 0),
-	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×" }, shopWin)
-local shopList = make("Frame", { Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38),
-	BackgroundTransparency = 1 }, shopWin)
+local shopClose = make("TextButton", {
+	Size = UDim2.fromOffset(32, 30),
+	Position = UDim2.new(1, -32, 0, 0),
+	BackgroundTransparency = 1,
+	Font = FONT,
+	TextSize = 26,
+	TextColor3 = WHITE,
+	Text = "×",
+}, shopWin)
+local shopList = make(
+	"Frame",
+	{ Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38), BackgroundTransparency = 1 },
+	shopWin
+)
 make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, shopList)
 
 local shopkeeper = workspace:WaitForChild("Village"):WaitForChild("Shopkeeper")
@@ -1597,19 +1733,38 @@ player:GetAttributeChangedSignal("Gold"):Connect(refreshShopTitle)
 
 ShopOpen.OnClientEvent:Connect(function(items)
 	for _, c in ipairs(shopList:GetChildren()) do
-		if c:IsA("TextButton") then c:Destroy() end
+		if c:IsA("TextButton") then
+			c:Destroy()
+		end
 	end
 	for i, item in ipairs(items) do
 		local row = make("TextButton", {
-			LayoutOrder = i, Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
-			AutoButtonColor = true, Text = "",
+			LayoutOrder = i,
+			Size = UDim2.new(1, 0, 0, 52),
+			BackgroundColor3 = Color3.fromRGB(35, 35, 70),
+			AutoButtonColor = true,
+			Text = "",
 		}, shopList)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, row)
-		text({ Size = UDim2.new(0.6, 0, 0, 26), Position = UDim2.fromOffset(10, 2), Text = item.Name, TextSize = 22 }, row)
-		text({ Size = UDim2.new(0.6, 0, 0, 20), Position = UDim2.fromOffset(10, 28), Text = item.Desc, TextSize = 16,
-			TextColor3 = Color3.fromRGB(190, 190, 220) }, row)
-		text({ Size = UDim2.new(0.35, 0, 1, 0), Position = UDim2.new(0.62, 0, 0, 0), Text = item.Price .. " G", TextSize = 22,
-			TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) }, row)
+		text(
+			{ Size = UDim2.new(0.6, 0, 0, 26), Position = UDim2.fromOffset(10, 2), Text = item.Name, TextSize = 22 },
+			row
+		)
+		text({
+			Size = UDim2.new(0.6, 0, 0, 20),
+			Position = UDim2.fromOffset(10, 28),
+			Text = item.Desc,
+			TextSize = 16,
+			TextColor3 = Color3.fromRGB(190, 190, 220),
+		}, row)
+		text({
+			Size = UDim2.fromScale(0.35, 1),
+			Position = UDim2.fromScale(0.62, 0),
+			Text = item.Price .. " G",
+			TextSize = 22,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = Color3.fromRGB(255, 220, 120),
+		}, row)
 		row.Activated:Connect(function()
 			ShopBuy:FireServer(item.Id)
 		end)
@@ -1641,7 +1796,8 @@ local CMD_W = 320
 local CMD_ROW_H = 44
 local CMD_H = 16 + CMD_ROW_H * 3 + 4 * 2 -- 上下の余白 + 3行 + 行間
 local cmdGrid = make("UIGridLayout", {
-	CellSize = UDim2.new(0.5, -3, 0, CMD_ROW_H), CellPadding = UDim2.fromOffset(6, 4),
+	CellSize = UDim2.new(0.5, -3, 0, CMD_ROW_H),
+	CellPadding = UDim2.fromOffset(6, 4),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, nil)
 
@@ -1662,7 +1818,9 @@ battle:GetPropertyChangedSignal("Visible"):Connect(refreshFieldWindows)
 
 local function applyLayout()
 	local size = gui.AbsoluteSize
-	if size.X <= 0 or size.Y <= 0 then return end
+	if size.X <= 0 or size.Y <= 0 then
+		return
+	end
 	compact = size.Y < 560 or size.X < 1000
 	if compact then
 		-- 縮小率: 戦闘中に HUD（高さ144）がコマンド欄の上に収まり、幅も足りる範囲でなるべく大きく
@@ -1687,9 +1845,13 @@ local function applyLayout()
 		msgWin.Size = UDim2.new(1, -(MARGIN * 3 + CMD_W), 0, CMD_H)
 		msgWin.Position = UDim2.new(0, MARGIN, 1, -MARGIN - CMD_H)
 		msgText.TextSize = 18
-		for _, b in ipairs(buttons) do b.TextSize = 20 end
+		for _, b in ipairs(buttons) do
+			b.TextSize = 20
+		end
 	else
-		for _, sc in pairs(scales) do sc.Scale = 1 end
+		for _, sc in pairs(scales) do
+			sc.Scale = 1
+		end
 		hud.Position = UDim2.new(0.5, 0, 0, 16)
 		hudBar.Position = UDim2.new(0.5, 0, 0, 16)
 		questWin.Position = UDim2.new(0.5, -BAR_W / 2, 0, 16 + BAR_H + 6)
@@ -1717,9 +1879,17 @@ applyLayout()
 -- サーバーが RPG の属性 DebugEnabled を true にしたときだけ、画面右端に「フェーズ」ボタンを出す
 local RPGFolder = ReplicatedStorage.RPG
 local debugBtn = make("TextButton", {
-	Name = "DebugButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
-	Size = UDim2.fromOffset(96, 40), BackgroundColor3 = Color3.fromRGB(90, 40, 40), Font = FONT, TextSize = 18,
-	TextColor3 = WHITE, Text = "フェーズ", Visible = false, ZIndex = 30,
+	Name = "DebugButton",
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(96, 40),
+	BackgroundColor3 = Color3.fromRGB(90, 40, 40),
+	Font = FONT,
+	TextSize = 18,
+	TextColor3 = WHITE,
+	Text = "フェーズ",
+	Visible = false,
+	ZIndex = 30,
 }, gui)
 make("UICorner", { CornerRadius = UDim.new(0, 8) }, debugBtn)
 make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, debugBtn)
@@ -1727,17 +1897,47 @@ make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStr
 -- 一覧は2列：左がフェーズ、右が「つよさ」（テスト用のステータス操作）。入りきらない列はスクロールする
 local PANEL_W = 560
 local ROW = 44
-local debugPanel = window({ Name = "DebugPanel", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
-	Size = UDim2.fromOffset(PANEL_W, 200), Visible = false, ZIndex = 40 }, gui)
-local debugClose = make("TextButton", { Name = "Close", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -40, 0, 0),
-	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×", ZIndex = 40 }, debugPanel)
+local debugPanel = window({
+	Name = "DebugPanel",
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(PANEL_W, 200),
+	Visible = false,
+	ZIndex = 40,
+}, gui)
+local debugClose = make("TextButton", {
+	Name = "Close",
+	Size = UDim2.fromOffset(40, 40),
+	Position = UDim2.new(1, -40, 0, 0),
+	BackgroundTransparency = 1,
+	Font = FONT,
+	TextSize = 26,
+	TextColor3 = WHITE,
+	Text = "×",
+	ZIndex = 40,
+}, debugPanel)
 
 local function column(name, title, x, width)
-	text({ Name = name .. "Title", Size = UDim2.new(width, -48 * x, 0, 40), Position = UDim2.new(x, 0, 0, 0),
-		Text = title, TextSize = 18, TextColor3 = Color3.fromRGB(255, 220, 120), ZIndex = 40 }, debugPanel)
-	local list = make("ScrollingFrame", { Name = name, Size = UDim2.new(width, -6, 1, -44), Position = UDim2.new(x, x > 0 and 6 or 0, 0, 44),
-		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 40 }, debugPanel)
+	text({
+		Name = name .. "Title",
+		Size = UDim2.new(width, -48 * x, 0, 40),
+		Position = UDim2.fromScale(x, 0),
+		Text = title,
+		TextSize = 18,
+		TextColor3 = Color3.fromRGB(255, 220, 120),
+		ZIndex = 40,
+	}, debugPanel)
+	local list = make("ScrollingFrame", {
+		Name = name,
+		Size = UDim2.new(width, -6, 1, -44),
+		Position = UDim2.new(x, x > 0 and 6 or 0, 0, 44),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ZIndex = 40,
+	}, debugPanel)
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	return list
 end
@@ -1746,9 +1946,18 @@ local actionList = column("Actions", "強さ", 0.6, 0.4)
 
 local function listButton(parent, order, name, label, color)
 	local b = make("TextButton", {
-		Name = name, LayoutOrder = order, Size = UDim2.new(1, -8, 0, ROW - 4), BackgroundColor3 = color,
-		Font = FONT, TextSize = 18, TextColor3 = WHITE, Text = "  " .. label, TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd, AutoButtonColor = true, ZIndex = 40,
+		Name = name,
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, ROW - 4),
+		BackgroundColor3 = color,
+		Font = FONT,
+		TextSize = 18,
+		TextColor3 = WHITE,
+		Text = "  " .. label,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		AutoButtonColor = true,
+		ZIndex = 40,
 	}, parent)
 	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 	return b
@@ -1782,7 +1991,9 @@ player:GetAttributeChangedSignal("DebugPhase"):Connect(refreshDebugButtons)
 local function refreshDebugUI()
 	local enabled = RPGFolder:GetAttribute("DebugEnabled") == true
 	debugBtn.Visible = enabled and not battle.Visible and not debugPanel.Visible
-	if not enabled or battle.Visible then debugPanel.Visible = false end
+	if not enabled or battle.Visible then
+		debugPanel.Visible = false
+	end
 	local maxH = math.max(120, gui.AbsoluteSize.Y - 16)
 	local maxW = math.max(300, gui.AbsoluteSize.X - 16)
 	debugPanel.Size = UDim2.fromOffset(math.min(PANEL_W, maxW), math.min(16 + 44 + LIST_H, maxH))
@@ -1810,9 +2021,14 @@ refreshDebugUI()
 local enemyMaxHP = 1
 local enemyStroke = enemyWin:FindFirstChildOfClass("UIStroke")
 -- 画面全体を一瞬染める板（戦闘画面のいちばん上）
-local flashPanel = make("Frame", { Name = "Flash", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
+local flashPanel = make("Frame", {
+	Name = "Flash",
+	Size = UDim2.new(1, 600, 1, 600),
+	Position = UDim2.fromOffset(-300, -300),
 	BackgroundTransparency = 1,
-	BorderSizePixel = 0, ZIndex = 50 }, battle)
+	BorderSizePixel = 0,
+	ZIndex = 50,
+}, battle)
 
 local function flash(color, alpha, duration)
 	flashPanel.BackgroundColor3 = color
@@ -1845,14 +2061,25 @@ end
 local function popNumber(textValue, color, anchor)
 	local pos = anchor.AbsolutePosition + anchor.AbsoluteSize / 2 - gui.AbsolutePosition
 	local label = make("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pos.X, pos.Y),
-		Size = UDim2.fromOffset(160, 50), BackgroundTransparency = 1, Font = FONT, TextSize = 44,
-		Text = textValue, TextColor3 = color, TextStrokeTransparency = 0, ZIndex = 60,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(pos.X, pos.Y),
+		Size = UDim2.fromOffset(160, 50),
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextSize = 44,
+		Text = textValue,
+		TextColor3 = color,
+		TextStrokeTransparency = 0,
+		ZIndex = 60,
 	}, gui)
 	TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = UDim2.fromOffset(pos.X, pos.Y - 60), TextTransparency = 1, TextStrokeTransparency = 1,
+		Position = UDim2.fromOffset(pos.X, pos.Y - 60),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
 	}):Play()
-	task.delay(1, function() label:Destroy() end)
+	task.delay(1, function()
+		label:Destroy()
+	end)
 end
 
 -- 敵ウィンドウの名前を点滅させる
@@ -1893,7 +2120,9 @@ function FX.charge()
 	-- 敵ウィンドウの枠が赤く脈打つ
 	task.spawn(function()
 		for _ = 1, 3 do
-			TweenService:Create(enemyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 80, 40), Thickness = 6 }):Play()
+			TweenService
+				:Create(enemyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 80, 40), Thickness = 6 })
+				:Play()
 			task.wait(0.15)
 			TweenService:Create(enemyStroke, TweenInfo.new(0.15), { Color = WHITE, Thickness = 3 }):Play()
 			task.wait(0.15)
@@ -1919,7 +2148,9 @@ end
 
 local function playFx(fx)
 	local fn = fx and FX[fx.kind]
-	if not fn then return end
+	if not fn then
+		return
+	end
 	-- 検証用に、出した演出の回数を記録しておく
 	gui:SetAttribute("Fx_" .. fx.kind, (gui:GetAttribute("Fx_" .. fx.kind) or 0) + 1)
 	if fx.hp then
@@ -1934,7 +2165,9 @@ local function pushLines(newLines)
 	for _, l in ipairs(newLines) do
 		local isTable = typeof(l) == "table"
 		table.insert(lines, isTable and l.text or l)
-		while #lines > 4 do table.remove(lines, 1) end
+		while #lines > 4 do
+			table.remove(lines, 1)
+		end
 		msgText.Text = table.concat(lines, "\n")
 		-- この行の時点の数値で HUD を描きなおす
 		if isTable and l.st then
@@ -1942,7 +2175,9 @@ local function pushLines(newLines)
 			refreshHUD()
 			refreshHerbButton()
 		end
-		if isTable then playFx(l.fx) end
+		if isTable then
+			playFx(l.fx)
+		end
 		task.wait(MESSAGE_DELAY)
 	end
 end
@@ -1952,11 +2187,16 @@ local queue = {}
 local running = false
 local function enqueue(fn)
 	table.insert(queue, fn)
-	if running then return end
+	if running then
+		return
+	end
 	running = true
 	task.spawn(function()
 		while #queue > 0 do
-			table.remove(queue, 1)()
+			local job = table.remove(queue, 1)
+			if job then
+				job()
+			end
 		end
 		running = false
 	end)
@@ -1967,7 +2207,9 @@ local currentBattleIsBoss = false
 local function bossCinematic()
 	local king = workspace:FindFirstChild("Enemies") and workspace.Enemies:FindFirstChild("GoblinKing")
 	local camera = workspace.CurrentCamera
-	if not king then return end
+	if not king then
+		return
+	end
 	gui:SetAttribute("Fx_bossCinematic", (gui:GetAttribute("Fx_bossCinematic") or 0) + 1)
 	local target = king:GetPivot().Position
 	-- ボスの正面（入口側 +Z）の斜め上から見下ろす
@@ -2009,7 +2251,9 @@ BattleUpdate.OnClientEvent:Connect(function(data)
 	enqueue(function()
 		pushLines(data.log)
 		setEnemyHP(data.enemyHP / data.enemyMaxHP)
-		if #data.log > 0 then setCommandsEnabled(true) end
+		if #data.log > 0 then
+			setCommandsEnabled(true)
+		end
 	end)
 end)
 
@@ -2023,7 +2267,9 @@ BattleEnd.OnClientEvent:Connect(function(data)
 			TweenService:Create(blackout, TweenInfo.new(0.8), { BackgroundTransparency = 0 }):Play()
 			task.wait(0.9)
 			local t = os.clock()
-			while player:GetAttribute("Downed") and os.clock() - t < 6 do task.wait(0.1) end
+			while player:GetAttribute("Downed") and os.clock() - t < 6 do
+				task.wait(0.1)
+			end
 			battle.Visible = false
 			displayStats = nil
 			refreshHUD()
@@ -2031,7 +2277,9 @@ BattleEnd.OnClientEvent:Connect(function(data)
 			task.wait(0.3)
 			local fade = TweenService:Create(blackout, TweenInfo.new(1), { BackgroundTransparency = 1 })
 			fade:Play()
-			fade.Completed:Connect(function() blackout.Visible = false end)
+			fade.Completed:Connect(function()
+				blackout.Visible = false
+			end)
 		end
 		battle.Visible = false
 		displayStats = nil
@@ -2064,7 +2312,12 @@ local function fireworks()
 	holder.Size = Vector3.new(1, 1, 1)
 	holder.Position = Vector3.new(center.X, 24, center.Z)
 	holder.Parent = workspace
-	local colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 220, 90), Color3.fromRGB(110, 200, 255), Color3.fromRGB(150, 255, 140) }
+	local colors = {
+		Color3.fromRGB(255, 90, 90),
+		Color3.fromRGB(255, 220, 90),
+		Color3.fromRGB(110, 200, 255),
+		Color3.fromRGB(150, 255, 140),
+	}
 	task.spawn(function()
 		for i = 1, 10 do
 			local att = Instance.new("Attachment")
@@ -2092,7 +2345,9 @@ end
 local function playEnding(stats)
 	local E = Config.Ending
 	-- サーバーがエンディングを取り消したら（デバッグでフェーズを切り替えたときなど）、途中でやめて元の画面に戻す
-	if not player:GetAttribute("InEnding") then return end
+	if not player:GetAttribute("InEnding") then
+		return
+	end
 	-- 小さい画面では文字を小さくする（元の画面を隠す前に大きさを測る）
 	local small = gui.AbsoluteSize.Y < 500
 	-- 元の画面とタッチ操作を隠す
@@ -2100,16 +2355,37 @@ local function playEnding(stats)
 	setChatVisible(false)
 	GuiService.TouchControlsEnabled = false
 
-	local eg = make("ScreenGui", { Name = "Ending", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10,
-		ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player.PlayerGui)
-	local bg = make("Frame", { Name = "Black", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
-		BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0 }, eg)
+	local eg = make("ScreenGui", {
+		Name = "Ending",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 10,
+		ClipToDeviceSafeArea = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, player.PlayerGui)
+	local bg = make("Frame", {
+		Name = "Black",
+		Size = UDim2.new(1, 600, 1, 600),
+		Position = UDim2.fromOffset(-300, -300),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, eg)
 	-- 文章は画面の中央に縦に並べる
 	local lineSize = small and 20 or 30
-	local body = make("Frame", { Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -32, 1, -32), BackgroundTransparency = 1 }, eg)
-	make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, small and 4 or 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
+	local body = make("Frame", {
+		Name = "Body",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -32, 1, -32),
+		BackgroundTransparency = 1,
+	}, eg)
+	make("UIListLayout", {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, small and 4 or 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, body)
 
 	local function abort()
 		gui.Enabled = true
@@ -2121,7 +2397,9 @@ local function playEnding(stats)
 	local function waitOrCancel(t)
 		local t0 = os.clock()
 		while os.clock() - t0 < t do
-			if not player:GetAttribute("InEnding") then return true end
+			if not player:GetAttribute("InEnding") then
+				return true
+			end
 			task.wait(0.1)
 		end
 		return false
@@ -2131,41 +2409,76 @@ local function playEnding(stats)
 	local function addLine(textValue, size, color)
 		order += 1
 		local t = make("TextLabel", {
-			LayoutOrder = order, Size = UDim2.new(1, 0, 0, size + 8), BackgroundTransparency = 1, Font = FONT,
-			TextSize = size, TextColor3 = color or WHITE, Text = textValue, TextTransparency = 1, TextWrapped = true,
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, size + 8),
+			BackgroundTransparency = 1,
+			Font = FONT,
+			TextSize = size,
+			TextColor3 = color or WHITE,
+			Text = textValue,
+			TextTransparency = 1,
+			TextWrapped = true,
 		}, body)
 		TweenService:Create(t, TweenInfo.new(1), { TextTransparency = 0 }):Play()
 		return t
 	end
 
 	TweenService:Create(bg, TweenInfo.new(E.FadeTime), { BackgroundTransparency = 0 }):Play()
-	if waitOrCancel(E.FadeTime + 0.5) then return abort() end
+	if waitOrCancel(E.FadeTime + 0.5) then
+		return abort()
+	end
 	for _, line in ipairs(E.Lines) do
 		addLine(line, lineSize)
-		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then return abort() end
+		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then
+			return abort()
+		end
 	end
-	if waitOrCancel(E.LineInterval / 2) then return abort() end
+	if waitOrCancel(E.LineInterval / 2) then
+		return abort()
+	end
 	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
-	addLine(("Lv %d　　倒した魔物 %d 匹　　所持金 %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
-		small and 16 or 22, Color3.fromRGB(255, 220, 120))
-	if waitOrCancel(E.LineInterval) then return abort() end
+	addLine(
+		("Lv %d　　倒した魔物 %d 匹　　所持金 %d G"):format(
+			stats.level or 0,
+			stats.kills or 0,
+			stats.gold or 0
+		),
+		small and 16 or 22,
+		Color3.fromRGB(255, 220, 120)
+	)
+	if waitOrCancel(E.LineInterval) then
+		return abort()
+	end
 	addLine("〜 おしまい 〜", small and 28 or 44)
 	addLine("Thank you for playing!", small and 16 or 22, Color3.fromRGB(190, 190, 220))
-	if waitOrCancel(E.LineInterval) then return abort() end
+	if waitOrCancel(E.LineInterval) then
+		return abort()
+	end
 
 	order += 1
 	local btn = make("TextButton", {
-		Name = "Continue", LayoutOrder = order, Size = UDim2.fromOffset(220, 48), BackgroundColor3 = Color3.fromRGB(35, 35, 70),
-		Font = FONT, TextSize = 24, TextColor3 = WHITE, Text = "続ける", AutoButtonColor = true,
+		Name = "Continue",
+		LayoutOrder = order,
+		Size = UDim2.fromOffset(220, 48),
+		BackgroundColor3 = Color3.fromRGB(35, 35, 70),
+		Font = FONT,
+		TextSize = 24,
+		TextColor3 = WHITE,
+		Text = "続ける",
+		AutoButtonColor = true,
 	}, body)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, btn)
 	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 	eg:SetAttribute("Ready", true) -- 検証用：ボタンまで出た
 
 	local clicked = false
-	btn.Activated:Connect(function() clicked = true end)
+	btn.Activated:Connect(function()
+		clicked = true
+	end)
 	while not clicked do
-		if not player:GetAttribute("InEnding") then return abort() end
+		if not player:GetAttribute("InEnding") then
+			return abort()
+		end
 		task.wait(0.1)
 	end
 	btn.Active = false
@@ -2183,6 +2496,7 @@ local function playEnding(stats)
 	fireworks()
 	task.wait(1.6)
 	eg:Destroy()
+	return
 end
 
 Ending.OnClientEvent:Connect(function(stats)
@@ -2998,9 +3312,18 @@ Config.Enemies = {
 	-- ボス。NoRun = にげられない / ChargeEvery = この間隔で「ためる」→次のターンに ChargePower 倍の攻撃
 	-- RequiresQuest = このクエストを受けるまで戦えない / RespawnTime = 個別の復活秒数
 	GoblinKing = {
-		DisplayName = "ゴブリンキング", MaxHP = 140, Atk = 15, Def = 6, Exp = 120, Gold = 150,
-		Boss = true, NoRun = true, ChargeEvery = 3, ChargePower = 2.2,
-		RequiresQuest = "KingHunt", RespawnTime = 60,
+		DisplayName = "ゴブリンキング",
+		MaxHP = 140,
+		Atk = 15,
+		Def = 6,
+		Exp = 120,
+		Gold = 150,
+		Boss = true,
+		NoRun = true,
+		ChargeEvery = 3,
+		ChargePower = 2.2,
+		RequiresQuest = "KingHunt",
+		RespawnTime = 60,
 	},
 }
 
@@ -3009,12 +3332,12 @@ Config.Base = { MaxHP = 30, MaxMP = 10, Atk = 9, Def = 3 }
 -- レベルアップ時の上昇量
 Config.Growth = { MaxHP = 6, MaxMP = 2, Atk = 2, Def = 1 }
 
-Config.FireCost = 3          -- ファイアの消費MP
-Config.RunChance = 0.6       -- にげる成功率
-Config.RespawnTime = 10      -- 倒した敵が復活するまでの秒数
-Config.BattleCooldown = 3    -- 戦闘後に再エンカウントしない秒数
-Config.RegenInterval = 3     -- 戦闘外の自然回復間隔（秒）
-Config.RegenRate = 0.05      -- 1回の回復量（最大HP/MPに対する割合）
+Config.FireCost = 3 -- ファイアの消費MP
+Config.RunChance = 0.6 -- にげる成功率
+Config.RespawnTime = 10 -- 倒した敵が復活するまでの秒数
+Config.BattleCooldown = 3 -- 戦闘後に再エンカウントしない秒数
+Config.RegenInterval = 3 -- 戦闘外の自然回復間隔（秒）
+Config.RegenRate = 0.05 -- 1回の回復量（最大HP/MPに対する割合）
 
 -- 道具屋の品ぞろえ（表示順）
 -- kind = "herb": 所持数が増える / kind = "weapon" or "shield": 買うとその場で装備を置き換える
@@ -3027,28 +3350,36 @@ Config.ShopItems = {
 Config.HerbHeal = 20
 Config.MaxHerbs = 9
 Config.InnPrice = 10
-Config.ShopRange = 15   -- 店員からこの距離以内でないと買えない
+Config.ShopRange = 15 -- 店員からこの距離以内でないと買えない
 Config.AutoSaveInterval = 60 -- 自動保存の間隔（秒）
 
 -- 敵のうろつき（ボスは動かない）
-Config.WanderRadius = 12        -- 最初の位置からこの距離まで
-Config.WanderSpeed = 4          -- 歩く速さ（スタッド/秒）
-Config.WanderPause = { 2, 5 }   -- 立ち止まる秒数（最小, 最大）
-Config.WanderMaxZ = -12         -- これより北（村・スポーン側）には行かない
+Config.WanderRadius = 12 -- 最初の位置からこの距離まで
+Config.WanderSpeed = 4 -- 歩く速さ（スタッド/秒）
+Config.WanderPause = { 2, 5 } -- 立ち止まる秒数（最小, 最大）
+Config.WanderMaxZ = -12 -- これより北（村・スポーン側）には行かない
 
 -- クエスト（上から順に進む）。むらおさに話しかけて受注・報告する
 -- Target の敵を Count 体たおすと達成。報告すると報酬がもらえる
 Config.Quests = {
 	{
-		Id = "GoblinHunt", Title = "ゴブリン退治", Target = "Goblin", Count = 3,
-		RewardExp = 30, RewardGold = 50,
+		Id = "GoblinHunt",
+		Title = "ゴブリン退治",
+		Target = "Goblin",
+		Count = 3,
+		RewardExp = 30,
+		RewardGold = 50,
 		Offer = "村長「南の草原でゴブリンが増えて困っておる。\n3匹退治してきてはくれんか？」",
 		Progress = "村長「ゴブリンは南の草原におる。頼んだぞ。」",
 		Done = "村長「おお、ゴブリンを退治してくれたか！\nこれはお礼じゃ。」",
 	},
 	{
-		Id = "KingHunt", Title = "ゴブリンキングを倒せ", Target = "GoblinKing", Count = 1,
-		RewardExp = 0, RewardGold = 300,
+		Id = "KingHunt",
+		Title = "ゴブリンキングを倒せ",
+		Target = "GoblinKing",
+		Count = 1,
+		RewardExp = 0,
+		RewardGold = 300,
 		Offer = "村長「ゴブリンたちを束ねるゴブリンキングが、\n道の先の古い祭壇におる。\nやつは力をためて恐ろしい一撃を放つ。\nためたら身を守るのじゃ。」",
 		Progress = "村長「ゴブリンキングは、\n道をまっすぐ南に進んだ先じゃ。\n逃げることはできんぞ。準備を怠るな。」",
 		Done = "村長「なんと、ゴブリンキングを倒したのか！\nそなたこそ真の勇者じゃ！」",
@@ -3058,8 +3389,8 @@ Config.QuestAllDone = "村長「そなたのおかげで村は平和になった
 
 -- エンディング（最後のクエストを報告したときに1回だけ流れる）
 Config.Ending = {
-	StartDelay = 4,     -- 報告のメッセージを読む時間（秒）を置いてから始める
-	FadeTime = 2,       -- 画面が暗くなるまでの秒数
+	StartDelay = 4, -- 報告のメッセージを読む時間（秒）を置いてから始める
+	FadeTime = 2, -- 画面が暗くなるまでの秒数
 	LineInterval = 1.8, -- 文章を1行ずつ出す間隔（秒）
 	Lines = {
 		"ゴブリンキングは倒れ、",
@@ -3068,7 +3399,7 @@ Config.Ending = {
 		"村人たちは勇者の名をたたえ、",
 		"その物語をいつまでも語り継いだという。",
 	},
-	Timeout = 180,      -- 「つづける」が押されなくても、この秒数で動けるように戻す
+	Timeout = 180, -- 「つづける」が押されなくても、この秒数で動けるように戻す
 }
 
 -- 戦闘メッセージを1行出す間隔（秒）。クライアントの表示とボスの消え始めをそろえるのに使う
@@ -3085,30 +3416,98 @@ Config.ReviveDelay = 2
 --   Position:   飛んだ先の位置
 --   ResetBoss:  true ならボスを復活させておく
 Config.Debug = {
-	Enabled = true,     -- false にすると Studio でも使えなくする
-	StartPhase = nil,   -- 例: "beforeBoss"。nil ならセーブデータのとおりに始まる
+	Enabled = true, -- false にすると Studio でも使えなくする
+	StartPhase = nil, -- 例: "beforeBoss"。nil ならセーブデータのとおりに始まる
 	Phases = {
-		{ Id = "start", Name = "1. はじめから",
-			Level = 1, Gold = 0, Herbs = 0, Quest = "GoblinHunt", QuestState = "none",
-			Position = Vector3.new(0, 4, 0) },
-		{ Id = "goblinHunt", Name = "2. ゴブリン退治（受注直後）",
-			Level = 3, Gold = 40, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "active",
-			Kills = 6, Position = Vector3.new(0, 4, -60) },
-		{ Id = "goblinReport", Name = "3. ゴブリン退治（報告前）",
-			Level = 4, Gold = 70, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "ready", QuestCount = 3,
-			Kills = 10, Position = Vector3.new(0, 4, 26) },
-		{ Id = "kingHunt", Name = "4. ゴブリンキング（受注直後）",
-			Level = 6, Gold = 60, Herbs = 5, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "active",
-			Kills = 18, Position = Vector3.new(0, 4, 26) },
-		{ Id = "beforeBoss", Name = "5. ボスの間の前",
-			Level = 6, Gold = 60, Herbs = 5, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "active",
-			Kills = 18, Position = Vector3.new(0, 4, -128), ResetBoss = true },
-		{ Id = "kingReport", Name = "6. ボス撃破・報告前",
-			Level = 7, Gold = 210, Herbs = 2, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "ready", QuestCount = 1,
-			Kills = 19, Position = Vector3.new(0, 4, 26) },
-		{ Id = "cleared", Name = "7. クリア後",
-			Level = 7, Gold = 510, Herbs = 2, Weapon = "IronSword", Shield = "WoodShield", Quest = nil,
-			Kills = 19, Cleared = true, Position = Vector3.new(0, 4, 26) },
+		{
+			Id = "start",
+			Name = "1. はじめから",
+			Level = 1,
+			Gold = 0,
+			Herbs = 0,
+			Quest = "GoblinHunt",
+			QuestState = "none",
+			Position = Vector3.new(0, 4, 0),
+		},
+		{
+			Id = "goblinHunt",
+			Name = "2. ゴブリン退治（受注直後）",
+			Level = 3,
+			Gold = 40,
+			Herbs = 3,
+			Weapon = "CopperSword",
+			Quest = "GoblinHunt",
+			QuestState = "active",
+			Kills = 6,
+			Position = Vector3.new(0, 4, -60),
+		},
+		{
+			Id = "goblinReport",
+			Name = "3. ゴブリン退治（報告前）",
+			Level = 4,
+			Gold = 70,
+			Herbs = 3,
+			Weapon = "CopperSword",
+			Quest = "GoblinHunt",
+			QuestState = "ready",
+			QuestCount = 3,
+			Kills = 10,
+			Position = Vector3.new(0, 4, 26),
+		},
+		{
+			Id = "kingHunt",
+			Name = "4. ゴブリンキング（受注直後）",
+			Level = 6,
+			Gold = 60,
+			Herbs = 5,
+			Weapon = "IronSword",
+			Shield = "WoodShield",
+			Quest = "KingHunt",
+			QuestState = "active",
+			Kills = 18,
+			Position = Vector3.new(0, 4, 26),
+		},
+		{
+			Id = "beforeBoss",
+			Name = "5. ボスの間の前",
+			Level = 6,
+			Gold = 60,
+			Herbs = 5,
+			Weapon = "IronSword",
+			Shield = "WoodShield",
+			Quest = "KingHunt",
+			QuestState = "active",
+			Kills = 18,
+			Position = Vector3.new(0, 4, -128),
+			ResetBoss = true,
+		},
+		{
+			Id = "kingReport",
+			Name = "6. ボス撃破・報告前",
+			Level = 7,
+			Gold = 210,
+			Herbs = 2,
+			Weapon = "IronSword",
+			Shield = "WoodShield",
+			Quest = "KingHunt",
+			QuestState = "ready",
+			QuestCount = 1,
+			Kills = 19,
+			Position = Vector3.new(0, 4, 26),
+		},
+		{
+			Id = "cleared",
+			Name = "7. クリア後",
+			Level = 7,
+			Gold = 510,
+			Herbs = 2,
+			Weapon = "IronSword",
+			Shield = "WoodShield",
+			Quest = nil,
+			Kills = 19,
+			Cleared = true,
+			Position = Vector3.new(0, 4, 26),
+		},
 	},
 	-- テスト用のステータス操作（フェーズの一覧の下に出る）。使った後は保存しない
 	Actions = {
@@ -3178,8 +3577,8 @@ local TweenService = game:GetService("TweenService")
 
 local EnemiesFolder = workspace:WaitForChild("Enemies")
 
-local battles = {}   -- [player] = { enemy = Model, type = string, def = table, hp = number, busy = bool, turn = number, charged = bool }
-local cooldown = {}  -- [player] = os.clock() まではエンカウントしない
+local battles = {} -- [player] = { enemy = Model, type = string, def = table, hp = number, busy = bool, turn = number, charged = bool }
+local cooldown = {} -- [player] = os.clock() まではエンカウントしない
 local noticeCooldown = {} -- [player] = os.clock() まではボスの「ちかづけない」を出さない
 
 local questIndexById = {}
@@ -3209,17 +3608,17 @@ local function setupPlayer(player)
 	player:SetAttribute("InBattle", false)
 	player:SetAttribute("Gold", 0)
 	player:SetAttribute("Herbs", 0)
-	player:SetAttribute("Weapon", "")      -- 装備中のアイテムId
+	player:SetAttribute("Weapon", "") -- 装備中のアイテムId
 	player:SetAttribute("Shield", "")
 	player:SetAttribute("EquipAtk", 0)
 	player:SetAttribute("EquipDef", 0)
-	player:SetAttribute("QuestIndex", 1)      -- いま取り組んでいるクエスト（#Quests+1 なら全部完了）
+	player:SetAttribute("QuestIndex", 1) -- いま取り組んでいるクエスト（#Quests+1 なら全部完了）
 	player:SetAttribute("QuestState", "none") -- none: 未受注 / active: 進行中 / ready: 報告待ち
 	player:SetAttribute("QuestCount", 0)
-	player:SetAttribute("Kills", 0)           -- 倒した敵の数（エンディングで表示）
-	player:SetAttribute("Cleared", false)     -- エンディングを見たか
+	player:SetAttribute("Kills", 0) -- 倒した敵の数（エンディングで表示）
+	player:SetAttribute("Cleared", false) -- エンディングを見たか
 	player:SetAttribute("InEnding", false)
-	player:SetAttribute("Downed", false)      -- 全滅して復活を待っている間 true
+	player:SetAttribute("Downed", false) -- 全滅して復活を待っている間 true
 	player:SetAttribute("DebugSession", false) -- デバッグ用のフェーズに飛んだら true（保存しない）
 
 	local ls = Instance.new("Folder")
@@ -3237,7 +3636,9 @@ end
 local function setGold(player, amount)
 	player:SetAttribute("Gold", amount)
 	local ls = player:FindFirstChild("leaderstats")
-	if ls then ls.G.Value = amount end
+	if ls then
+		ls.G.Value = amount
+	end
 end
 
 local itemsById = {}
@@ -3250,9 +3651,13 @@ local questStates = { none = true, active = true, ready = true }
 
 -- 保存データをプレイヤーに反映する。おかしな値は無視するか範囲内に収める
 local function applySaveData(player, data)
-	if typeof(data) ~= "table" then return end
+	if typeof(data) ~= "table" then
+		return
+	end
 	local function num(v, lo, hi)
-		if typeof(v) ~= "number" or v ~= v then return nil end
+		if typeof(v) ~= "number" or v ~= v then
+			return nil
+		end
 		return math.clamp(math.floor(v), lo, hi)
 	end
 	local level = num(data.Level, 1, 999) or 1
@@ -3281,7 +3686,9 @@ local function applySaveData(player, data)
 	local qi = num(data.QuestIndex, 1, #Config.Quests + 1) or 1
 	player:SetAttribute("QuestIndex", qi)
 	local qs = questStates[data.QuestState] and data.QuestState or "none"
-	if qi > #Config.Quests then qs = "none" end
+	if qi > #Config.Quests then
+		qs = "none"
+	end
 	player:SetAttribute("QuestState", qs)
 	local q = Config.Quests[qi]
 	player:SetAttribute("QuestCount", q and (num(data.QuestCount, 0, q.Count) or 0) or 0)
@@ -3292,11 +3699,16 @@ end
 
 local function loadPlayer(player)
 	local ok, data = SaveService.Load(player.UserId)
-	if not player.Parent then return end
+	if not player.Parent then
+		return
+	end
 	if not ok then
 		-- 読めなかったときは保存もしない（空のデータで上書きしないため）
 		warn(("[RPG] %s のデータを読めませんでした: %s"):format(player.Name, tostring(data)))
-		Notice:FireClient(player, "セーブデータを読み込めませんでした。\nこのまま遊ぶと記録は残りません。")
+		Notice:FireClient(
+			player,
+			"セーブデータを読み込めませんでした。\nこのまま遊ぶと記録は残りません。"
+		)
 		return
 	end
 	if data then
@@ -3306,8 +3718,12 @@ local function loadPlayer(player)
 end
 
 local function savePlayer(player)
-	if not player:GetAttribute("DataLoaded") then return false end
-	if player:GetAttribute("DebugSession") then return false end -- デバッグ中の状態でセーブデータを上書きしない
+	if not player:GetAttribute("DataLoaded") then
+		return false
+	end
+	if player:GetAttribute("DebugSession") then
+		return false
+	end -- デバッグ中の状態でセーブデータを上書きしない
 	local ok, err = SaveService.Save(player.UserId, SaveService.Snapshot(player))
 	if ok then
 		player:SetAttribute("LastSaved", os.time())
@@ -3325,7 +3741,10 @@ local function totalDef(player)
 	return player:GetAttribute("Def") + player:GetAttribute("EquipDef")
 end
 
-local function addExp(player, amount, log)
+-- 戦闘メッセージの1行。文字列か、演出（fx）とその時点の数値（st）付きの表
+type LogLine = string | { text: string, fx: any?, st: any? }
+
+local function addExp(player, amount, log: { LogLine })
 	local exp = player:GetAttribute("Exp") + amount
 	local level = player:GetAttribute("Level")
 	while exp >= Config.ExpToNext(level) do
@@ -3374,7 +3793,9 @@ local function collapseBoss(enemy, duration)
 	local origin = enemy:GetPivot()
 	local body = enemy.PrimaryPart
 	for _, d in ipairs(enemy:GetDescendants()) do
-		if d:IsA("BillboardGui") then d.Enabled = false end
+		if d:IsA("BillboardGui") then
+			d.Enabled = false
+		end
 	end
 	local att = Instance.new("Attachment")
 	att.Parent = body
@@ -3399,13 +3820,19 @@ local function collapseBoss(enemy, duration)
 			end
 		end
 	end)
-	local tween = TweenService:Create(alpha, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = 1 })
+	local tween = TweenService:Create(
+		alpha,
+		TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ Value = 1 }
+	)
 	tween:Play()
 	tween.Completed:Wait()
 	setEnemyVisible(enemy, false)
 	enemy:PivotTo(origin) -- 見えないうちに元の位置へ戻しておく（復活時はそのまま表示すればよい）
 	alpha:Destroy()
-	task.delay(3, function() att:Destroy() end)
+	task.delay(3, function()
+		att:Destroy()
+	end)
 end
 
 -- logCount: 戦闘の最後に流れるメッセージの行数。ボスはその表示が終わってから消え始める
@@ -3462,7 +3889,9 @@ end
 
 local function endBattle(player, result, log)
 	local bt = battles[player]
-	if not bt then return end
+	if not bt then
+		return
+	end
 	battles[player] = nil
 	cooldown[player] = os.clock() + Config.BattleCooldown
 	player:SetAttribute("InBattle", false)
@@ -3490,7 +3919,9 @@ local function endBattle(player, result, log)
 		cooldown[player] = os.clock() + wait + Config.BattleCooldown
 		task.delay(wait, function()
 			-- 待っている間にデバッグでフェーズを切り替えたら（Downed が false に戻されていたら）何もしない
-			if not player.Parent or not player:GetAttribute("Downed") then return end
+			if not player.Parent or not player:GetAttribute("Downed") then
+				return
+			end
 			player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 			player:SetAttribute("MP", player:GetAttribute("MaxMP"))
 			local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
@@ -3512,7 +3943,9 @@ end
 -- そのクエストを受注済み（または完了済み）か
 local function questUnlocked(player, questId)
 	local idx = questIndexById[questId]
-	if not idx then return true end
+	if not idx then
+		return true
+	end
 	local cur = player:GetAttribute("QuestIndex")
 	return cur > idx or (cur == idx and player:GetAttribute("QuestState") ~= "none")
 end
@@ -3520,17 +3953,23 @@ end
 local function startBattle(player, enemy)
 	local enemyType = enemy:GetAttribute("EnemyType")
 	local def = Config.Enemies[enemyType]
-	if not def then return end
+	if not def then
+		return
+	end
 	if def.RequiresQuest and not questUnlocked(player, def.RequiresQuest) then
 		if (noticeCooldown[player] or 0) < os.clock() then
 			noticeCooldown[player] = os.clock() + 4
-			Notice:FireClient(player, "ただならぬ気配を感じる……\n今は近づかないほうがよさそうだ。")
+			Notice:FireClient(
+				player,
+				"ただならぬ気配を感じる……\n今は近づかないほうがよさそうだ。"
+			)
 		end
 		return
 	end
 	enemy:SetAttribute("Busy", true)
 	player:SetAttribute("InBattle", true)
-	battles[player] = { enemy = enemy, type = enemyType, def = def, hp = def.MaxHP, busy = false, turn = 0, charged = false }
+	battles[player] =
+		{ enemy = enemy, type = enemyType, def = def, hp = def.MaxHP, busy = false, turn = 0, charged = false }
 	setFrozen(player, true)
 	BattleStart:FireClient(player, {
 		name = def.DisplayName,
@@ -3545,17 +3984,29 @@ end
 local function onEnemyTouched(enemy, hit)
 	local char = hit:FindFirstAncestorOfClass("Model")
 	local player = char and Players:GetPlayerFromCharacter(char)
-	if not player then return end
-	if battles[player] or player:GetAttribute("InEnding") or player:GetAttribute("Downed") then return end
-	if enemy:GetAttribute("Busy") or enemy:GetAttribute("Defeated") then return end
-	if (cooldown[player] or 0) > os.clock() then return end
+	if not player then
+		return
+	end
+	if battles[player] or player:GetAttribute("InEnding") or player:GetAttribute("Downed") then
+		return
+	end
+	if enemy:GetAttribute("Busy") or enemy:GetAttribute("Defeated") then
+		return
+	end
+	if (cooldown[player] or 0) > os.clock() then
+		return
+	end
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.Health <= 0 then return end
+	if not hum or hum.Health <= 0 then
+		return
+	end
 	startBattle(player, enemy)
 end
 
 local function hookEnemy(enemy)
-	if not enemy:IsA("Model") then return end
+	if not enemy:IsA("Model") then
+		return
+	end
 	for _, d in ipairs(enemy:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.Touched:Connect(function(hit)
@@ -3583,20 +4034,24 @@ end
 
 BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	local bt = battles[player]
-	if not bt or bt.busy or typeof(cmd) ~= "string" then return end
+	if not bt or bt.busy or typeof(cmd) ~= "string" then
+		return
+	end
 	bt.busy = true
 
 	local def = bt.def
 	local name = player.DisplayName
-	local log = {}
+	local log: { LogLine } = {}
 	local defending = false
 
 	if cmd == "attack" then
 		local dmg = roll(totalAtk(player) - def.Def / 2)
 		bt.hp -= dmg
 		-- ログの行は文字列か { text, fx }。fx はその行を表示するときにクライアントが出す演出
-		table.insert(log, { text = ("%sの攻撃！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
-			fx = { kind = "hitEnemy", amount = dmg, hp = math.max(bt.hp, 0) } })
+		table.insert(log, {
+			text = ("%sの攻撃！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
+			fx = { kind = "hitEnemy", amount = dmg, hp = math.max(bt.hp, 0) },
+		})
 	elseif cmd == "fire" then
 		local mp = player:GetAttribute("MP")
 		if mp < Config.FireCost then
@@ -3608,8 +4063,10 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		player:SetAttribute("MP", mp - Config.FireCost)
 		local dmg = roll(6 + player:GetAttribute("Level") * 3) -- 魔法は防御無視
 		bt.hp -= dmg
-		table.insert(log, { text = ("%sはファイアを唱えた！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
-			fx = { kind = "fire", amount = dmg, hp = math.max(bt.hp, 0) } })
+		table.insert(log, {
+			text = ("%sはファイアを唱えた！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
+			fx = { kind = "fire", amount = dmg, hp = math.max(bt.hp, 0) },
+		})
 	elseif cmd == "herb" then
 		local herbs = player:GetAttribute("Herbs")
 		if herbs <= 0 then
@@ -3621,8 +4078,10 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		local before = player:GetAttribute("HP")
 		local after = math.min(player:GetAttribute("MaxHP"), before + Config.HerbHeal)
 		player:SetAttribute("HP", after)
-		table.insert(log, { text = ("%sは薬草を使った！ HPが %d 回復した！"):format(name, after - before),
-			fx = { kind = "heal", amount = after - before } })
+		table.insert(log, {
+			text = ("%sは薬草を使った！ HPが %d 回復した！"):format(name, after - before),
+			fx = { kind = "heal", amount = after - before },
+		})
 	elseif cmd == "defend" then
 		defending = true
 		table.insert(log, ("%sは身を守っている。"):format(name))
@@ -3648,7 +4107,10 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	-- 敵を倒した？
 	if bt.hp <= 0 then
 		if def.Boss then
-			table.insert(log, { text = ("%sは崩れ落ちた……！"):format(def.DisplayName), fx = { kind = "defeat", boss = true } })
+			table.insert(log, {
+				text = ("%sは崩れ落ちた……！"):format(def.DisplayName),
+				fx = { kind = "defeat", boss = true },
+			})
 		else
 			table.insert(log, { text = ("%sを倒した！"):format(def.DisplayName), fx = { kind = "defeat" } })
 		end
@@ -3687,7 +4149,10 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	if def.ChargeEvery and not bt.charged and bt.turn % def.ChargeEvery == 0 then
 		-- ちからを ためる（このターンは攻撃しない）。次のターンに強攻撃
 		bt.charged = true
-		table.insert(log, { text = ("%sは力をためている……！"):format(def.DisplayName), fx = { kind = "charge" } })
+		table.insert(
+			log,
+			{ text = ("%sは力をためている……！"):format(def.DisplayName), fx = { kind = "charge" } }
+		)
 		stamp(log, player)
 	else
 		local power = 1
@@ -3703,8 +4168,10 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		end
 		hp = math.max(0, hp - dmg)
 		player:SetAttribute("HP", hp)
-		table.insert(log, { text = ("%sの攻撃！ %sは %d のダメージを受けた！"):format(def.DisplayName, name, dmg),
-			fx = { kind = "hitPlayer", amount = dmg, heavy = power > 1 } })
+		table.insert(log, {
+			text = ("%sの攻撃！ %sは %d のダメージを受けた！"):format(def.DisplayName, name, dmg),
+			fx = { kind = "hitPlayer", amount = dmg, heavy = power > 1 },
+		})
 	end
 
 	if hp <= 0 then
@@ -3739,14 +4206,20 @@ local function shopList()
 end
 
 shopkeeper.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(function(player)
-	if battles[player] then return end
+	if battles[player] then
+		return
+	end
 	ShopOpen:FireClient(player, shopList())
 end)
 
 ShopBuy.OnServerEvent:Connect(function(player, itemId)
-	if battles[player] or typeof(itemId) ~= "string" then return end
+	if battles[player] or typeof(itemId) ~= "string" then
+		return
+	end
 	local item = itemsById[itemId]
-	if not item then return end
+	if not item then
+		return
+	end
 	if not isNear(player, shopkeeper) then
 		Notice:FireClient(player, "店から離れすぎている。")
 		return
@@ -3757,8 +4230,10 @@ ShopBuy.OnServerEvent:Connect(function(player, itemId)
 		Notice:FireClient(player, ("薬草は %d 個までしか持てない。"):format(Config.MaxHerbs))
 		return
 	end
-	if item.Kind == "weapon" and player:GetAttribute("Weapon") == item.Id
-		or item.Kind == "shield" and player:GetAttribute("Shield") == item.Id then
+	if
+		item.Kind == "weapon" and player:GetAttribute("Weapon") == item.Id
+		or item.Kind == "shield" and player:GetAttribute("Shield") == item.Id
+	then
 		Notice:FireClient(player, ("%sはもう装備している。"):format(item.Name))
 		return
 	end
@@ -3783,14 +4258,22 @@ ShopBuy.OnServerEvent:Connect(function(player, itemId)
 end)
 
 innkeeper.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(function(player)
-	if battles[player] then return end
-	if player:GetAttribute("HP") >= player:GetAttribute("MaxHP") and player:GetAttribute("MP") >= player:GetAttribute("MaxMP") then
+	if battles[player] then
+		return
+	end
+	if
+		player:GetAttribute("HP") >= player:GetAttribute("MaxHP")
+		and player:GetAttribute("MP") >= player:GetAttribute("MaxMP")
+	then
 		Notice:FireClient(player, "今は疲れていないようだ。")
 		return
 	end
 	local gold = player:GetAttribute("Gold")
 	if gold < Config.InnPrice then
-		Notice:FireClient(player, ("一晩 %d ゴールドです。\nお金が足りないようですね。"):format(Config.InnPrice))
+		Notice:FireClient(
+			player,
+			("一晩 %d ゴールドです。\nお金が足りないようですね。"):format(Config.InnPrice)
+		)
 		return
 	end
 	setGold(player, gold - Config.InnPrice)
@@ -3829,7 +4312,9 @@ EndingDone.OnServerEvent:Connect(function(player)
 end)
 
 local function talkToElder(player)
-	if battles[player] or player:GetAttribute("InEnding") then return end
+	if battles[player] or player:GetAttribute("InEnding") then
+		return
+	end
 	local idx = player:GetAttribute("QuestIndex")
 	local q = Config.Quests[idx]
 	if not q then
@@ -3842,7 +4327,10 @@ local function talkToElder(player)
 		player:SetAttribute("QuestState", "active")
 		Notice:FireClient(player, q.Offer .. ("\n\nクエスト「%s」を受けた！"):format(q.Title))
 	elseif state == "active" then
-		Notice:FireClient(player, q.Progress .. ("\n（%s　%d/%d）"):format(q.Title, player:GetAttribute("QuestCount"), q.Count))
+		Notice:FireClient(
+			player,
+			q.Progress .. ("\n（%s　%d/%d）"):format(q.Title, player:GetAttribute("QuestCount"), q.Count)
+		)
 	elseif state == "ready" then
 		local msg = { q.Done }
 		if q.RewardGold > 0 then
@@ -3879,7 +4367,9 @@ end
 
 local function applyPhase(player, phaseId)
 	local ph = phasesById[phaseId]
-	if not ph then return false end
+	if not ph then
+		return false
+	end
 	-- 戦闘中・エンディング中・全滅の復活待ちを片づける
 	if battles[player] then
 		endBattle(player, "run", { "（デバッグ）フェーズを切り替えた。" })
@@ -3892,10 +4382,17 @@ local function applyPhase(player, phaseId)
 	player:SetAttribute("Shield", "")
 	player:SetAttribute("EquipDef", 0)
 	applySaveData(player, {
-		Level = ph.Level, Exp = 0, Gold = ph.Gold, Herbs = ph.Herbs, Weapon = ph.Weapon, Shield = ph.Shield,
+		Level = ph.Level,
+		Exp = 0,
+		Gold = ph.Gold,
+		Herbs = ph.Herbs,
+		Weapon = ph.Weapon,
+		Shield = ph.Shield,
 		QuestIndex = ph.Quest and questIndexById[ph.Quest] or (#Config.Quests + 1),
-		QuestState = ph.QuestState or "none", QuestCount = ph.QuestCount or 0,
-		Kills = ph.Kills or 0, Cleared = ph.Cleared == true,
+		QuestState = ph.QuestState or "none",
+		QuestCount = ph.QuestCount or 0,
+		Kills = ph.Kills or 0,
+		Cleared = ph.Cleared == true,
 	})
 	player:SetAttribute("DebugSession", true)
 	player:SetAttribute("DebugPhase", ph.Id)
@@ -3914,13 +4411,18 @@ local function applyPhase(player, phaseId)
 		root.Anchored = false
 		char:PivotTo(CFrame.new(ph.Position))
 	end
-	Notice:FireClient(player, ("（デバッグ）\n「%s」から始めます。\nこの間はセーブされません。"):format(ph.Name))
+	Notice:FireClient(
+		player,
+		("（デバッグ）\n「%s」から始めます。\nこの間はセーブされません。"):format(ph.Name)
+	)
 	return true
 end
 
 -- テスト用のステータス操作。戦闘中は使えない（戦闘画面の表示とずれるため）
 local function applyDebugAction(player, actionId)
-	if battles[player] then return false end
+	if battles[player] then
+		return false
+	end
 	local msg
 	if actionId == "boost" then
 		for k, v in pairs(Config.Debug.Boost) do
@@ -3951,13 +4453,17 @@ local function applyDebugAction(player, actionId)
 end
 
 DebugAction.OnServerEvent:Connect(function(player, actionId)
-	if not RPG:GetAttribute("DebugEnabled") or typeof(actionId) ~= "string" then return end
+	if not RPG:GetAttribute("DebugEnabled") or typeof(actionId) ~= "string" then
+		return
+	end
 	applyDebugAction(player, actionId)
 end)
 
 DebugJump.OnServerEvent:Connect(function(player, phaseId)
 	-- 公開したゲームでは無視する（属性はサーバーしか変えられない）
-	if not RPG:GetAttribute("DebugEnabled") or typeof(phaseId) ~= "string" then return end
+	if not RPG:GetAttribute("DebugEnabled") or typeof(phaseId) ~= "string" then
+		return
+	end
 	applyPhase(player, phaseId)
 end)
 
@@ -3980,7 +4486,9 @@ local function onPlayerAdded(player)
 end
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, p in ipairs(Players:GetPlayers()) do
-	if p:GetAttribute("Level") == nil then onPlayerAdded(p) end
+	if p:GetAttribute("Level") == nil then
+		onPlayerAdded(p)
+	end
 end
 
 Players.PlayerRemoving:Connect(function(player)
@@ -4040,13 +4548,17 @@ if game:GetService("RunService"):IsStudio() then
 			local bt = battles[player]
 			return bt and { hp = bt.hp, turn = bt.turn, charged = bt.charged, type = bt.type } or nil
 		elseif action == "setEnemyHP" then
-			if battles[player] then battles[player].hp = arg end
+			if battles[player] then
+				battles[player].hp = arg
+			end
 		elseif action == "save" then
 			return savePlayer(player)
 		elseif action == "reload" then
 			-- 初期状態に戻してから読み込みなおす
 			local ls = player:FindFirstChild("leaderstats")
-			if ls then ls:Destroy() end
+			if ls then
+				ls:Destroy()
+			end
 			setupPlayer(player)
 			setFrozen(player, false) -- エンディング中に呼ばれても動けるように戻す
 			loadPlayer(player)
@@ -4120,12 +4632,12 @@ SaveService.Fields = {
 	QuestIndex = "number",
 	QuestState = "string",
 	QuestCount = "number",
-	Kills = "number",     -- 倒した敵の数
-	Cleared = "boolean",  -- エンディングを見たか
+	Kills = "number", -- 倒した敵の数
+	Cleared = "boolean", -- エンディングを見たか
 }
 
-local store = nil      -- DataStore（使えないときは nil）
-local memory = {}      -- 代わりの保存先
+local store = nil -- DataStore（使えないときは nil）
+local memory = {} -- 代わりの保存先
 SaveService.Mode = "memory"
 
 do
@@ -4139,7 +4651,10 @@ do
 		store = result
 		SaveService.Mode = "datastore"
 	else
-		warn("[SaveService] DataStore が使えないため、メモリに保存します（サーバー終了で消えます）: " .. tostring(result))
+		warn(
+			"[SaveService] DataStore が使えないため、メモリに保存します（サーバー終了で消えます）: "
+				.. tostring(result)
+		)
 	end
 end
 
@@ -4329,7 +4844,9 @@ local function nameTag(adornee, label, opts)
 		LightInfluence = 0,
 	}, adornee)
 	local t = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1), Font = Enum.Font.SourceSansBold, Text = label,
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.SourceSansBold,
+		Text = label,
 		TextColor3 = opts.color or Color3.new(1, 1, 1),
 	}, bb)
 	if opts.plate then
@@ -4350,13 +4867,19 @@ end
 -- 板に文字を貼る（看板）
 local function signText(board, face, text, color, sizing)
 	local sg = new("SurfaceGui", {
-		Face = face, PixelsPerStud = 50, LightInfluence = 0,
+		Face = face,
+		PixelsPerStud = 50,
+		LightInfluence = 0,
 		SizingMode = sizing or Enum.SurfaceGuiSizingMode.PixelsPerStud,
 		CanvasSize = Vector2.new(800, 600),
 	}, board)
 	local t = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.SourceSansBold,
-		Text = text, TextColor3 = color, TextScaled = true,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.SourceSansBold,
+		Text = text,
+		TextColor3 = color,
+		TextScaled = true,
 	}, sg)
 	return t
 end
@@ -4364,13 +4887,18 @@ end
 ---------------------------------------------------------------- 自然（木・道・看板）
 local function tree(parent, x, z, trunkLen, leafSize, leafY)
 	part(parent, "Trunk", {
-		Shape = Enum.PartType.Cylinder, Size = Vector3.new(trunkLen, 1.6, 1.6),
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(trunkLen, 1.6, 1.6),
 		CFrame = CFrame.new(x, trunkLen / 2, z) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = C.Wood, Material = Enum.Material.Wood,
+		Color = C.Wood,
+		Material = Enum.Material.Wood,
 	})
 	part(parent, "Leaves", {
-		Shape = Enum.PartType.Ball, Size = Vector3.new(leafSize, leafSize, leafSize),
-		Position = Vector3.new(x, leafY, z), Color = C.Leaves, Material = Enum.Material.Grass,
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(leafSize, leafSize, leafSize),
+		Position = Vector3.new(x, leafY, z),
+		Color = C.Leaves,
+		Material = Enum.Material.Grass,
 	})
 end
 
@@ -4381,17 +4909,30 @@ local function buildScenery()
 		tree(f, table.unpack(t))
 	end
 	part(f, "Path", {
-		Size = Vector3.new(8, 0.2, 130), Position = Vector3.new(0, 0.1, -55),
-		Color = C.Path, Material = Enum.Material.Ground, CanCollide = false,
+		Size = Vector3.new(8, 0.2, 130),
+		Position = Vector3.new(0, 0.1, -55),
+		Color = C.Path,
+		Material = Enum.Material.Ground,
+		CanCollide = false,
 	})
 	local board = part(f, "SignBoard", {
-		Size = Vector3.new(5, 2.4, 0.3), Position = Vector3.new(6, 4.2, -8),
-		Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.Wood,
+		Size = Vector3.new(5, 2.4, 0.3),
+		Position = Vector3.new(6, 4.2, -8),
+		Color = Color3.fromRGB(150, 110, 70),
+		Material = Enum.Material.Wood,
 	})
-	signText(board, Enum.NormalId.Back, "この先、モンスター出没注意", Color3.new(1, 1, 1), Enum.SurfaceGuiSizingMode.FixedSize)
+	signText(
+		board,
+		Enum.NormalId.Back,
+		"この先、モンスター出没注意",
+		Color3.new(1, 1, 1),
+		Enum.SurfaceGuiSizingMode.FixedSize
+	)
 	part(f, "SignPost", {
-		Size = Vector3.new(0.5, 4, 0.5), Position = Vector3.new(6, 2, -8),
-		Color = C.Wood, Material = Enum.Material.Wood,
+		Size = Vector3.new(0.5, 4, 0.5),
+		Position = Vector3.new(6, 2, -8),
+		Color = C.Wood,
+		Material = Enum.Material.Wood,
 	})
 	return f
 end
@@ -4408,8 +4949,12 @@ local function house(parent, name, cx, label, wallColor, roofColor)
 		props.Position = pos
 		return part(m, n, props)
 	end
-	part(m, "Floor", { Size = Vector3.new(16, 0.4, 12), Position = Vector3.new(cx, 0.2, 32),
-		Color = Color3.fromRGB(120, 90, 60), Material = Enum.Material.Wood })
+	part(m, "Floor", {
+		Size = Vector3.new(16, 0.4, 12),
+		Position = Vector3.new(cx, 0.2, 32),
+		Color = Color3.fromRGB(120, 90, 60),
+		Material = Enum.Material.Wood,
+	})
 	w("Back", Vector3.new(16, 9, 1), Vector3.new(cx, 4.5, 38))
 	w("Left", Vector3.new(1, 9, 12), Vector3.new(cx - 8, 4.5, 32))
 	w("Right", Vector3.new(1, 9, 12), Vector3.new(cx + 8, 4.5, 32))
@@ -4424,12 +4969,24 @@ local function house(parent, name, cx, label, wallColor, roofColor)
 	local rr = table.clone(roof)
 	rr.CFrame = CFrame.new(cx, 11.3, 35.3) * CFrame.Angles(math.rad(30), 0, 0)
 	part(m, "RoofR", rr)
-	part(m, "Counter", { Size = Vector3.new(8, 3, 1.5), Position = Vector3.new(cx, 1.9, 33),
-		Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood })
-	part(m, "SignFrame", { Size = Vector3.new(9.6, 3.2, 0.3), Position = Vector3.new(cx, 7.6, 25.35),
-		Color = Color3.fromRGB(80, 50, 25), Material = Enum.Material.Wood })
-	local sign = part(m, "Sign", { Size = Vector3.new(9, 2.6, 0.3), Position = Vector3.new(cx, 7.6, 25.1),
-		Color = Color3.fromRGB(245, 232, 200), Material = Enum.Material.SmoothPlastic })
+	part(m, "Counter", {
+		Size = Vector3.new(8, 3, 1.5),
+		Position = Vector3.new(cx, 1.9, 33),
+		Color = Color3.fromRGB(110, 75, 45),
+		Material = Enum.Material.Wood,
+	})
+	part(m, "SignFrame", {
+		Size = Vector3.new(9.6, 3.2, 0.3),
+		Position = Vector3.new(cx, 7.6, 25.35),
+		Color = Color3.fromRGB(80, 50, 25),
+		Material = Enum.Material.Wood,
+	})
+	local sign = part(m, "Sign", {
+		Size = Vector3.new(9, 2.6, 0.3),
+		Position = Vector3.new(cx, 7.6, 25.1),
+		Color = Color3.fromRGB(245, 232, 200),
+		Material = Enum.Material.SmoothPlastic,
+	})
 	local t = signText(sign, Enum.NormalId.Front, label, Color3.fromRGB(70, 35, 15))
 	new("UIPadding", { PaddingTop = UDim.new(0.12, 0), PaddingBottom = UDim.new(0.12, 0) }, t)
 	m.Parent = parent
@@ -4441,18 +4998,30 @@ local function npc(parent, name, pos, role, label, actionText, shirt)
 	local m = Instance.new("Model")
 	m.Name = name
 	m:SetAttribute("Role", role)
-	local function at(dx, dy) return Vector3.new(pos.X + dx, pos.Y + dy, pos.Z) end
+	local function at(dx, dy)
+		return Vector3.new(pos.X + dx, pos.Y + dy, pos.Z)
+	end
 	local torso = part(m, "Torso", { Size = Vector3.new(2, 2, 1), Position = at(0, 3.4), Color = shirt })
 	part(m, "Head", { Size = Vector3.new(1.2, 1.2, 1.2), Position = at(0, 5), Color = C.Skin })
 	part(m, "LegL", { Size = Vector3.new(0.9, 2, 1), Position = at(-0.5, 1.4), Color = C.Pants })
 	part(m, "LegR", { Size = Vector3.new(0.9, 2, 1), Position = at(0.5, 1.4), Color = C.Pants })
 	part(m, "ArmL", { Size = Vector3.new(0.8, 2, 1), Position = at(-1.4, 3.4), Color = C.Skin })
 	part(m, "ArmR", { Size = Vector3.new(0.8, 2, 1), Position = at(1.4, 3.4), Color = C.Skin })
-	nameTag(torso, label, { size = UDim2.fromOffset(110, 30), offset = 3.4, maxDistance = 60, onTop = false,
-		color = Color3.fromRGB(255, 235, 150), plate = true })
+	nameTag(torso, label, {
+		size = UDim2.fromOffset(110, 30),
+		offset = 3.4,
+		maxDistance = 60,
+		onTop = false,
+		color = Color3.fromRGB(255, 235, 150),
+		plate = true,
+	})
 	new("ProximityPrompt", {
-		Name = "Prompt", ActionText = actionText, ObjectText = label,
-		MaxActivationDistance = 12, HoldDuration = 0, RequiresLineOfSight = false,
+		Name = "Prompt",
+		ActionText = actionText,
+		ObjectText = label,
+		MaxActivationDistance = 12,
+		HoldDuration = 0,
+		RequiresLineOfSight = false,
 	}, torso)
 	m.PrimaryPart = torso
 	m.Parent = parent
@@ -4460,11 +5029,19 @@ local function npc(parent, name, pos, role, label, actionText, shirt)
 end
 
 local function lamp(parent, x, z)
-	part(parent, "LampPost", { Size = Vector3.new(0.5, 6, 0.5), Position = Vector3.new(x, 3, z),
-		Color = Color3.fromRGB(40, 40, 40), Material = Enum.Material.Metal })
+	part(parent, "LampPost", {
+		Size = Vector3.new(0.5, 6, 0.5),
+		Position = Vector3.new(x, 3, z),
+		Color = Color3.fromRGB(40, 40, 40),
+		Material = Enum.Material.Metal,
+	})
 	local color = Color3.fromRGB(255, 220, 140)
-	local l = part(parent, "Lamp", { Size = Vector3.new(1.2, 1.2, 1.2), Position = Vector3.new(x, 6.4, z),
-		Color = color, Material = Enum.Material.Neon })
+	local l = part(parent, "Lamp", {
+		Size = Vector3.new(1.2, 1.2, 1.2),
+		Position = Vector3.new(x, 6.4, z),
+		Color = color,
+		Material = Enum.Material.Neon,
+	})
 	new("PointLight", { Color = color, Range = 14, Brightness = 1 }, l)
 end
 
@@ -4476,12 +5053,25 @@ local function buildVillage()
 	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "道具屋", "話す", Color3.fromRGB(60, 120, 60))
 	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "宿屋", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
 	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "村長", "話す", Color3.fromRGB(98, 37, 209))
-	part(elder, "Beard", { Size = Vector3.new(1, 0.8, 0.3), Position = Vector3.new(0, 4.55, 32.5),
-		Color = Color3.fromRGB(248, 248, 248), CanCollide = false })
-	part(elder, "Staff", { Size = Vector3.new(0.3, 5, 0.3), Position = Vector3.new(1.9, 4, 32.8),
-		Color = Color3.fromRGB(105, 64, 40), CanCollide = false })
-	part(f, "VillagePath", { Size = Vector3.new(44, 0.2, 8), Position = Vector3.new(0, 0.1, 22),
-		Color = C.Path, Material = Enum.Material.Ground, CanCollide = false })
+	part(elder, "Beard", {
+		Size = Vector3.new(1, 0.8, 0.3),
+		Position = Vector3.new(0, 4.55, 32.5),
+		Color = Color3.fromRGB(248, 248, 248),
+		CanCollide = false,
+	})
+	part(elder, "Staff", {
+		Size = Vector3.new(0.3, 5, 0.3),
+		Position = Vector3.new(1.9, 4, 32.8),
+		Color = Color3.fromRGB(105, 64, 40),
+		CanCollide = false,
+	})
+	part(f, "VillagePath", {
+		Size = Vector3.new(44, 0.2, 8),
+		Position = Vector3.new(0, 0.1, 22),
+		Color = C.Path,
+		Material = Enum.Material.Ground,
+		CanCollide = false,
+	})
 	lamp(f, -26, 18)
 	lamp(f, 26, 18)
 	return f
@@ -4493,12 +5083,22 @@ local function slime(parent, x, z)
 	local m = Instance.new("Model")
 	m.Name = "Slime"
 	m:SetAttribute("EnemyType", "Slime")
-	local body = part(m, "Body", { Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4),
-		Position = Vector3.new(x, 1.6, z), Color = Color3.fromRGB(80, 200, 90),
-		Material = Enum.Material.SmoothPlastic, Transparency = 0.15 })
+	local body = part(m, "Body", {
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(4, 4, 4),
+		Position = Vector3.new(x, 1.6, z),
+		Color = Color3.fromRGB(80, 200, 90),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.15,
+	})
 	for _, dx in ipairs({ -0.7, 0.7 }) do
-		part(m, "Eye", { Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6),
-			Position = Vector3.new(x + dx, 2.1, z - 1.75), Color = Color3.new(0, 0, 0), CanCollide = false })
+		part(m, "Eye", {
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(0.6, 0.6, 0.6),
+			Position = Vector3.new(x + dx, 2.1, z - 1.75),
+			Color = Color3.new(0, 0, 0),
+			CanCollide = false,
+		})
 	end
 	nameTag(body, "スライム", {})
 	m.PrimaryPart = body
@@ -4527,11 +5127,21 @@ local function goblin(parent, cf, name, enemyType, label)
 		p("Leg", Vector3.new(0.9, 1, 0.9), CFrame.new(dx, 0.5, 0), C.GoblinSkin)
 	end
 	for _, dx in ipairs({ -0.45, 0.45 }) do
-		p("Eye", Vector3.new(0.35, 0.35, 0.1), CFrame.new(dx, 5.1, -0.95), Color3.fromRGB(255, 40, 40),
-			{ Material = Enum.Material.Neon, CanCollide = false })
+		p(
+			"Eye",
+			Vector3.new(0.35, 0.35, 0.1),
+			CFrame.new(dx, 5.1, -0.95),
+			Color3.fromRGB(255, 40, 40),
+			{ Material = Enum.Material.Neon, CanCollide = false }
+		)
 	end
-	p("Club", Vector3.new(0.5, 3, 0.5), CFrame.new(1.7, 2.8, -0.5) * CFrame.Angles(math.rad(-30), 0, 0),
-		Color3.fromRGB(90, 60, 30), { CanCollide = false })
+	p(
+		"Club",
+		Vector3.new(0.5, 3, 0.5),
+		CFrame.new(1.7, 2.8, -0.5) * CFrame.Angles(math.rad(-30), 0, 0),
+		Color3.fromRGB(90, 60, 30),
+		{ CanCollide = false }
+	)
 	nameTag(head, label, {})
 	m.PrimaryPart = body
 	m.Parent = parent
@@ -4544,8 +5154,12 @@ local function goblinKing(parent, center)
 	m:ScaleTo(2.2)
 	m.Body.Color = Color3.fromRGB(61, 21, 133)
 	local head = m.Head
-	part(m, "Crown", { Size = Vector3.new(2.6, 1.2, 2.6), CFrame = head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.5, 0),
-		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 200, 40) })
+	part(m, "Crown", {
+		Size = Vector3.new(2.6, 1.2, 2.6),
+		CFrame = head.CFrame * CFrame.new(0, head.Size.Y / 2 + 0.5, 0),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(255, 200, 40),
+	})
 	local bb = head:FindFirstChildOfClass("BillboardGui")
 	bb.StudsOffset = Vector3.new(0, 5, 0)
 	bb.Size = UDim2.fromScale(12, 2.6)
@@ -4584,20 +5198,37 @@ local function buildBossLair()
 	f.Name = "BossLair"
 	local c = BOSS_LAIR_CENTER
 	-- 村からの道をボスの間まで延ばす
-	part(f, "PathExt", { Size = Vector3.new(8, 0.2, 22), Position = Vector3.new(0, 0.1, -131),
-		Color = C.Path, Material = Enum.Material.Ground })
-	part(f, "Floor", { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 36, 36),
+	part(f, "PathExt", {
+		Size = Vector3.new(8, 0.2, 22),
+		Position = Vector3.new(0, 0.1, -131),
+		Color = C.Path,
+		Material = Enum.Material.Ground,
+	})
+	part(f, "Floor", {
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 36, 36),
 		CFrame = CFrame.new(c.X, 0.2, c.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Slate, Color = Color3.fromRGB(90, 85, 95) })
+		Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(90, 85, 95),
+	})
 	-- 柱とたいまつを円形に並べる。入口（+Z 側）はあける
 	for i = 0, 7 do
 		local a = math.rad(i * 45 + 22.5)
 		if math.cos(a) < 0.9 then
 			local pos = Vector3.new(c.X + math.sin(a) * 16, 0, c.Z + math.cos(a) * 16)
-			part(f, "Pillar", { Size = Vector3.new(2, 10, 2), Position = pos + Vector3.new(0, 5, 0),
-				Material = Enum.Material.Cobblestone, Color = Color3.fromRGB(110, 105, 100) })
-			local torch = part(f, "Torch", { Size = Vector3.new(1, 1, 1), Position = pos + Vector3.new(0, 10.6, 0),
-				Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 140, 40), CanCollide = false })
+			part(f, "Pillar", {
+				Size = Vector3.new(2, 10, 2),
+				Position = pos + Vector3.new(0, 5, 0),
+				Material = Enum.Material.Cobblestone,
+				Color = Color3.fromRGB(110, 105, 100),
+			})
+			local torch = part(f, "Torch", {
+				Size = Vector3.new(1, 1, 1),
+				Position = pos + Vector3.new(0, 10.6, 0),
+				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(255, 140, 40),
+				CanCollide = false,
+			})
 			new("PointLight", { Color = Color3.fromRGB(255, 150, 60), Range = 18, Brightness = 2 }, torch)
 			new("Fire", { Size = 3, Heat = 6 }, torch)
 		end
@@ -4695,7 +5326,11 @@ local function wander(enemy)
 				local goal = CFrame.lookAt(target, target + delta.Unit)
 				root.CFrame = CFrame.lookAt(from, from + delta.Unit)
 				enemy:SetAttribute("Moving", true)
-				local tween = TweenService:Create(root, TweenInfo.new(delta.Magnitude / Config.WanderSpeed, Enum.EasingStyle.Linear), { CFrame = goal })
+				local tween = TweenService:Create(
+					root,
+					TweenInfo.new(delta.Magnitude / Config.WanderSpeed, Enum.EasingStyle.Linear),
+					{ CFrame = goal }
+				)
 				tween:Play()
 				-- 歩いている途中で戦闘が始まったら、その場で止まる
 				while tween.PlaybackState == Enum.PlaybackState.Playing do
@@ -4712,9 +5347,13 @@ local function wander(enemy)
 end
 
 local function setup(enemy)
-	if not enemy:IsA("Model") or not enemy.PrimaryPart then return end
+	if not enemy:IsA("Model") or not enemy.PrimaryPart then
+		return
+	end
 	local def = Config.Enemies[enemy:GetAttribute("EnemyType")]
-	if not def or def.Boss then return end
+	if not def or def.Boss then
+		return
+	end
 	rig(enemy)
 	task.spawn(wander, enemy)
 end
@@ -4752,6 +5391,253 @@ Enemies.ChildAdded:Connect(setup)
 			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<UniqueId name="UniqueId">3dbd1d2f7d40e3a30b1c153e000003d3</UniqueId>
 		</Properties>
+		<Item class="Folder" referent="RBX6B8342C2383640F1923309D185449E60">
+			<Properties>
+				<Content name="ExplorerIconContent">
+					<null></null>
+				</Content>
+				<Color3 name="IconTint">
+					<R>0</R>
+					<G>0</G>
+					<B>0</B>
+				</Color3>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">UnitTest</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">319215261a0a82a10b1c1cd90000a888</UniqueId>
+			</Properties>
+			<Item class="ModuleScript" referent="RBXBFEACD6C0C3C4834B69C79F29A7EF1C2">
+				<Properties>
+					<Content name="LinkedSource"><null></null></Content>
+					<ProtectedString name="Source"><![CDATA[-- RunUnitTest: discovers and runs unit test cases under ServerStorage.UnitTest.Cases.
+-- Each case module returns: function(t) ... end, using t.test(name, fn) and t.expect.
+-- Usage: require(ServerStorage.UnitTest.RunUnitTest)(filter, timeout)
+--   filter   optional string; runs only case modules whose name contains it
+--   timeout  optional seconds per case (default 5)
+-- 出典: Roblox Studio の公式スキル rbx-unit-test の組み込みテスト環境
+local ServerStorage = game:GetService("ServerStorage")
+
+local function fmt(v)
+	if type(v) == "string" then
+		return string.format("%q", v)
+	end
+	return tostring(v)
+end
+
+local expect = {}
+function expect.equal(actual, expected)
+	if actual ~= expected then
+		error(string.format("expected %s, got %s", fmt(expected), fmt(actual)), 2)
+	end
+end
+function expect.truthy(value)
+	if not value then
+		error(string.format("expected truthy, got %s", fmt(value)), 2)
+	end
+end
+function expect.falsy(value)
+	if value then
+		error(string.format("expected falsy, got %s", fmt(value)), 2)
+	end
+end
+function expect.near(actual, expected, tolerance) -- use for floating point results
+	tolerance = tolerance or 1e-6
+	if type(actual) ~= "number" or math.abs(actual - expected) > tolerance then
+		error(string.format("expected %s within %s of %s", fmt(actual), fmt(tolerance), fmt(expected)), 2)
+	end
+end
+function expect.throws(fn) -- asserts fn raises; returns the error message
+	local ok, err = pcall(fn)
+	if ok then
+		error("expected the function to throw, but it returned normally", 2)
+	end
+	return err
+end
+function expect.deepEqual(actual, expected)
+	local function eq(a, b)
+		if a == b then
+			return true
+		end
+		if type(a) ~= "table" or type(b) ~= "table" then
+			return false
+		end
+		for k, v in pairs(a) do
+			if not eq(v, b[k]) then
+				return false
+			end
+		end
+		for k in pairs(b) do
+			if a[k] == nil then
+				return false
+			end
+		end
+		return true
+	end
+	if not eq(actual, expected) then
+		error("tables are not deeply equal", 2)
+	end
+end
+
+-- Runs one test in isolation with a yield-based timeout.
+-- A case that never yields (for example a tight infinite loop) cannot be
+-- preempted; the timeout only bounds cases that yield while waiting.
+local function runOne(fn, timeout)
+	local done, ok, err = false, false, nil
+	local cpuStart = os.clock()
+	task.spawn(function()
+		ok, err = pcall(fn)
+		done = true
+	end)
+	local waited = 0
+	while not done and waited < timeout do
+		waited += task.wait()
+	end
+	local elapsed = waited > 0 and waited or (os.clock() - cpuStart)
+	if not done then
+		return "timeout", elapsed, string.format("exceeded %.1fs", timeout)
+	elseif ok then
+		return "pass", elapsed, nil
+	else
+		return "fail", elapsed, tostring(err)
+	end
+end
+
+return function(filter, timeout)
+	timeout = timeout or 5
+	local totals = { run = 0, passed = 0, failed = 0 }
+	local sessionStart = os.clock()
+
+	for _, module in ipairs(ServerStorage.UnitTest.Cases:GetDescendants()) do
+		if module:IsA("ModuleScript") and (filter == nil or string.find(module.Name, filter, 1, true)) then
+			local okRequire, caseFn = pcall(require, module)
+			if not okRequire or type(caseFn) ~= "function" then
+				totals.run += 1
+				totals.failed += 1
+				warn(string.format("[FAIL] %s | case did not return a function: %s", module.Name, tostring(caseFn)))
+			else
+				local t = { expect = expect }
+				function t.test(name, fn)
+					totals.run += 1
+					local status, elapsed, message = runOne(fn, timeout)
+					if status == "pass" then
+						totals.passed += 1
+						print(string.format("[PASS] %s > %s (%.3fs)", module.Name, name, elapsed))
+					else
+						totals.failed += 1
+						warn(
+							string.format(
+								"[%s] %s > %s (%.3fs) | %s",
+								string.upper(status),
+								module.Name,
+								name,
+								elapsed,
+								message
+							)
+						)
+					end
+				end
+				local okRun, runErr = pcall(caseFn, t)
+				if not okRun then
+					totals.run += 1
+					totals.failed += 1
+					warn(string.format("[FAIL] %s | error while building cases: %s", module.Name, tostring(runErr)))
+				end
+			end
+		end
+	end
+
+	print(
+		string.format(
+			"[SUMMARY] %d run, %d passed, %d failed, %.3fs",
+			totals.run,
+			totals.passed,
+			totals.failed,
+			os.clock() - sessionStart
+		)
+	)
+	return totals
+end
+]]></ProtectedString>
+					<string name="ScriptGuid">{FADA2B35-C69D-4E67-85CA-C9A458F3CC8B}</string>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">RunUnitTest</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">319215261a0a82a10b1c1cd90000ac87</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="Folder" referent="RBXB3D3D39B6F3D4346988D4AC396FFD7FA">
+				<Properties>
+					<Content name="ExplorerIconContent">
+						<null></null>
+					</Content>
+					<Color3 name="IconTint">
+						<R>0</R>
+						<G>0</G>
+						<B>0</B>
+					</Color3>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">Cases</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">319215261a0a82a10b1c1cd90000ac89</UniqueId>
+				</Properties>
+				<Item class="ModuleScript" referent="RBX0D00ADF43607441B84AD68BE058D61E5">
+					<Properties>
+						<Content name="LinkedSource"><null></null></Content>
+						<ProtectedString name="Source"><![CDATA[-- Config.ExpToNext（次のレベルまでに必要な経験値）の単体テスト
+return function(t)
+	local Config = require(game:GetService("ReplicatedStorage").RPG.Config)
+	local expect = t.expect
+
+	-- レベル1から2に上がるには 10 必要（ゲームの最初のバランス）
+	t.test("requires 10 exp at level 1", function()
+		expect.equal(Config.ExpToNext(1), 10)
+	end)
+
+	-- レベルが上がるほど、次のレベルまでの経験値は増える
+	t.test("grows with level", function()
+		for level = 1, 30 do
+			expect.truthy(Config.ExpToNext(level + 1) > Config.ExpToNext(level))
+		end
+	end)
+
+	-- 経験値は整数で返る（画面に小数が出ないように）
+	t.test("returns whole numbers", function()
+		for level = 1, 30 do
+			local v = Config.ExpToNext(level)
+			expect.equal(v, math.floor(v))
+		end
+	end)
+end
+]]></ProtectedString>
+						<string name="ScriptGuid">{BC94CD27-F4B3-4D15-ACE9-AB691ABD2A75}</string>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">ExpToNext_Test</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">319215261a0a82a10b1c1cd90000ac8a</UniqueId>
+					</Properties>
+				</Item>
+			</Item>
+		</Item>
 	</Item>
 	<Item class="ServiceVisibilityService" referent="RBX86A97B6853E34FBDB5195CFA8502E192">
 		<Properties>
