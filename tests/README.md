@@ -1,53 +1,43 @@
-# 検証スクリプト
+# 検証
+
+コードを変えたら、次の3つを流す。すべて PASS してからコミットする。
+
+| 種類 | 何を確かめるか | 実行のしかた | PASS の条件 |
+|---|---|---|---|
+| コードの検査 | 書式・静的チェック・型チェック・Rojo の構成 | `scripts/check.sh`（書式だけなら `--fix` で自動で直る） | 「すべて PASS」・終了コード 0 |
+| 単体テスト（`unit/`） | 純粋な計算や判定 | テストプレイ中に **Server** で `return require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)` | 返り値の `failed` が 0 |
+| シナリオの検証（`scenario/`） | 実際に遊ぶ流れ（クエスト・戦闘・セーブ・エンディング・画面配置など） | テストプレイ中に **Server** で `return require(game.ServerStorage.ScenarioTests.RunAll)()` | 「n checks, 0 FAIL」 |
+
+`unit/` と `scenario/` は Rojo で `ServerStorage` に同期される。公開したゲームのプレイヤーには届かない。
 
 ## 単体テスト（unit/）
 
-純粋な計算や判定を確かめる。Roblox 公式スキル（rbx-unit-test）の組み込みテスト環境を使う。
-`tests/unit/` は Rojo で `ServerStorage.UnitTest` に同期される（公開したゲームのプレイヤーには届かない）。
+Roblox 公式スキル（rbx-unit-test）の組み込みテスト環境を使う。
 
-- テストを足す: `tests/unit/Cases/<モジュール名>_Test.luau` を作り、`return function(t) t.test("…", function() t.expect.equal(…) end) end` の形で書く
-- 実行: テストプレイ中に **Server** で `return require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)` → 返り値の `failed` が 0 なら PASS。行ごとの結果は出力ウィンドウに出る
+- テストを足す: `unit/Cases/<モジュール名>_Test.luau` を作り、`return function(t) t.test("…", function() t.expect.equal(…) end) end` の形で書く
+- 期待値は、いまの実装が返す値ではなく「本来こうあるべき」という仕様から決める
 - Jest-Lua を使わない理由: 内部で `loadstring()` を使うため、ゲーム全体の `LoadStringEnabled` をオンにする必要がある（公開するゲームでは安全のためオフにしておきたい）
 
-## 静的チェック（scripts/check.sh）
+## シナリオの検証（scenario/）
 
-コードを変えたら `scripts/check.sh` を流す（書式・Selene・Rojo の構成・型チェック）。すべて PASS で終了コード 0。
-書式だけなら `scripts/check.sh --fix` で自動で直せる。
+| モジュール | 内容 | 時間の目安 |
+|---|---|---|
+| `Save` | 保存 → 読み込みで一致、おかしな値の補正 | 数秒 |
+| `Wander` | 敵のうろつき（20秒観察） | 20秒 |
+| `BattleTiming` | 戦闘メッセージと HUD の表示がそろう、全滅すると暗転してから復活 | 25秒 |
+| `Layout` | いまの画面サイズで、フィールド・お店・戦闘の画面配置 | 10秒 |
+| `DebugPhases` | フェーズへの移動と強さの操作 | 15秒 |
+| `QuestBoss` | クエスト2つとボス戦 | 40秒 |
+| `Ending` | ボス撃破の演出とエンディング | 40秒 |
 
-## シナリオの検証（以下）
+- 一部だけ流す: `require(game.ServerStorage.ScenarioTests.RunAll)({ "Save", "QuestBoss" })`。全部だと4分ほどかかるので、2〜3回に分けて呼ぶとよい
+- 全行の結果は出力ウィンドウに `[Scenario]` 付きで出る。返り値は要約と FAIL の行だけ
+- 仕組み: `Harness` が検証の共通部品。クライアント側で見る必要があるもの（画面配置・HUD の表示・エンディング画面）は、Studio のときだけプレイヤーに配る `ClientAgent` に `TestBridge`（RemoteFunction）で頼む
+- サーバー側の操作は、Studio のときだけ作られる `ServerStorage.RPGTest`（BindableFunction）を使う
+- 機種ごとの画面配置: Edit で Device Simulator の機種を切り替えてから（`StudioDeviceSimulatorService:SetDeviceAsync("samsung_galaxy_a06")` など）テストプレイを始め、`Layout` を流す
+- 手で確かめるもの: エンディングの「続ける」ボタンを実際に押す操作（`user_mouse_input` で `LocalPlayer.PlayerGui.Ending.Body.Continue` をクリック）
 
-テストプレイ中に Studio MCP の `execute_luau` で実行する（Rojo の同期対象ではない）。
-Server 側の `ServerStorage.RPGTest`（Studio のときだけ作られるフック）を使う。
+## 検証を足すとき
 
-1. `client_driver.luau` を **Client** で実行（戦闘コマンドを自動で送る）
-2. `quest_boss.server.luau` を **Server** で実行（タスク1: クエストとボス戦）
-3. `save.server.luau` を **Server** で実行（タスク2: 保存と読み込み）
-
-結果は `PASS` / `FAIL` の行で返る。FAIL が 1 つでもあれば直す。
-
-## タスク5（画面レイアウト）
-
-1. Edit で Device Simulator の機種を選ぶ（`StudioDeviceSimulatorService:SetDeviceAsync`）→ テストプレイ開始
-2. `layout_scenes.server.luau` を **Server** で実行（お知らせを出す）
-3. `layout.client.luau` を **Client** で実行（スマホなら先に `_G.layoutPhone = true`）
-4. Server で `return _G.makeScene("shop")` → Client で `return _G.layoutCheck("shop", true)`
-5. Server で `return _G.makeScene("battle")` → Client で `return _G.layoutCheck("battle", true)`
-
-## タスク6（ボス撃破の演出とエンディング）
-
-1. `client_driver.luau` を **Client** で実行
-2. `ending.server.luau` を **Server** で実行（ボス撃破 → 崩れ落ち → 報告。約25秒）
-3. `ending.client.luau` を **Client** で実行（エンディングの画面を調べる）
-4. `user_mouse_input` で `LocalPlayer.PlayerGui.Ending.Body.Continue` をクリック → Server で `InEnding` が false、`HumanoidRootPart.Anchored` が false になったか確かめる
-
-## タスク7（戦闘メッセージと HUD のタイミング）
-
-1. `battle_timing.client.luau` を **Client** で実行（記録係）
-2. `battle_timing.server.luau` を **Server** で実行（`scene` を "lose" か "win" にする）
-3. Client で戦闘コマンドを送る（lose は `defend` を1回、win は `attack` を戦闘が終わるまで）
-4. Client で `return _G.battleTimingReport()` → 行ごとの HUD 表示を見て、期待どおりか確かめる
-
-## タスク8（途中から遊べるデバッグ機能）
-
-1. `debug_phases.server.luau` を **Server** で実行（全フェーズへの移動・つよさ・戦闘中/エンディング中の移動）
-2. 画面の「フェーズ」ボタンは `user_mouse_input` で `LocalPlayer.PlayerGui.RPG.DebugButton` → `DebugPanel.List.<フェーズId>` / `DebugPanel.Actions.<操作Id>` を押して確かめる
+- 新しい機能には、ゴールの ID（例: `B1`）を付けた判定を `scenario/` に足し、`RunAll.luau` の `ORDER` に名前を加える
+- 判定は `H.check("ID 内容", 条件, 補足)` で書く。補足には、FAIL のときに原因がわかる値を入れる

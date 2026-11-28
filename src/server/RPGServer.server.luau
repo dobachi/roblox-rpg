@@ -1014,6 +1014,18 @@ if game:GetService("RunService"):IsStudio() then
 			return applyPhase(player, arg)
 		elseif action == "debugAction" then
 			return applyDebugAction(player, arg)
+		elseif action == "resetBoss" then
+			-- 倒されたボスをすぐ復活させる（検証の順番に左右されないように）
+			local king = EnemiesFolder:FindFirstChild("GoblinKing")
+			if king then
+				setEnemyVisible(king, true)
+				king:SetAttribute("Defeated", false)
+				king:SetAttribute("Busy", false)
+			end
+		elseif action == "endBattle" then
+			if battles[player] then
+				endBattle(player, "run", { "（テスト）戦闘を終えた。" })
+			end
 		end
 		return true
 	end

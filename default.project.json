@@ -79,6 +79,9 @@
       "$className": "ServerStorage",
       "UnitTest": {
         "$path": "tests/unit"
+      },
+      "ScenarioTests": {
+        "$path": "tests/scenario"
       }
     }
   }

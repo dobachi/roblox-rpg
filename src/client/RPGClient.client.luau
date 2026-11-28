@@ -933,7 +933,10 @@ local function bossCinematic()
 	TweenService:Create(camera, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { CFrame = view }):Play()
 	task.wait(5)
 	camera.CameraType = Enum.CameraType.Custom
-	gui.Enabled = true
+	-- その間にエンディングが始まっていたら、元の画面は出さない（エンディング側が戻す）
+	if not player:GetAttribute("InEnding") and not player.PlayerGui:FindFirstChild("Ending") then
+		gui.Enabled = true
+	end
 end
 
 BattleStart.OnClientEvent:Connect(function(info)
