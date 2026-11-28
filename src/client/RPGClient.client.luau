@@ -34,7 +34,7 @@ end
 local function window(props, parent)
 	local f = make("Frame", props, parent)
 	f.BackgroundColor3 = Color3.fromRGB(10, 10, 30)
-	f.BackgroundTransparency = 0.05
+	f.BackgroundTransparency = 0 -- 透けると後ろの名札などが重なって見えるので、不透明にする
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
 	make("UIStroke", { Color = WHITE, Thickness = 3 }, f)
 	make("UIPadding", {

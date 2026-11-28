@@ -65,13 +65,15 @@ local function new(class, props, parent)
 	return o
 end
 
--- 頭の上に出る名札
+-- 頭の上に出る名札。
+-- 敵の名札は大きさをスタッド単位にして、遠いほど小さく見えるようにする。
+-- また建物や木の後ろでは隠れるようにする（AlwaysOnTop にすると、遠くの敵の名前が画面に重なって見える）
 local function nameTag(adornee, label, opts)
 	local bb = new("BillboardGui", {
-		Size = opts.size or UDim2.fromOffset(120, 30),
+		Size = opts.size or UDim2.fromScale(6, 1.5),
 		StudsOffset = Vector3.new(0, opts.offset or 3.5, 0),
-		MaxDistance = opts.maxDistance or 80,
-		AlwaysOnTop = opts.onTop ~= false,
+		MaxDistance = opts.maxDistance or 60,
+		AlwaysOnTop = opts.onTop == true,
 		LightInfluence = 0,
 	}, adornee)
 	local t = new("TextLabel", {
@@ -294,8 +296,8 @@ local function goblinKing(parent, center)
 		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 200, 40) })
 	local bb = head:FindFirstChildOfClass("BillboardGui")
 	bb.StudsOffset = Vector3.new(0, 5, 0)
-	bb.Size = UDim2.fromOffset(180, 36)
-	bb.MaxDistance = 176
+	bb.Size = UDim2.fromScale(12, 2.6)
+	bb.MaxDistance = 90 -- ボスの間の入口あたりから見える
 	bb.TextLabel.TextColor3 = Color3.fromRGB(255, 120, 90)
 	-- 入口（+Z 側）を向けて、足が床（高さ 0.4）に乗るように置く
 	m:PivotTo(CFrame.new(center.X, 0, center.Z - 2) * CFrame.Angles(0, math.rad(180), 0) * m:GetPivot())
