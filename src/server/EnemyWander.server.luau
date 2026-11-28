@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("RPG"):WaitForChild("Config"))
+local EnemyDefs = require(ReplicatedStorage.RPG:WaitForChild("Data"):WaitForChild("Enemies"))
 local Enemies = workspace:WaitForChild("Enemies")
 
 -- 体以外の部品を体に溶接して、体だけ Anchored にする
@@ -70,7 +71,7 @@ local function setup(enemy)
 	if not enemy:IsA("Model") or not enemy.PrimaryPart then
 		return
 	end
-	local def = Config.Enemies[enemy:GetAttribute("EnemyType")]
+	local def = EnemyDefs[enemy:GetAttribute("EnemyType")]
 	if not def or def.Boss then
 		return
 	end

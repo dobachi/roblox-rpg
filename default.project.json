@@ -43,6 +43,12 @@
           "DebugAction": {
             "$className": "RemoteEvent"
           }
+        },
+        "Data": {
+          "$path": "src/shared/Data"
+        },
+        "Lib": {
+          "$path": "src/shared/Lib"
         }
       }
     },

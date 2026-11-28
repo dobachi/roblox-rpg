@@ -3,7 +3,8 @@
 return function(H)
 	local p = H.player
 	local R = game:GetService("ReplicatedStorage").RPG.Remotes
-	local C = require(game:GetService("ReplicatedStorage").RPG.Config)
+	local Data = game:GetService("ReplicatedStorage").RPG.Data
+	local Quests, Items = require(Data.Quests), require(Data.Items)
 	local phone = nil
 	local function run(scene)
 		local results, size = H.client("layout", scene, phone)
@@ -21,14 +22,14 @@ return function(H)
 	-- フィールド（長いお知らせを出す）
 	p.Character:PivotTo(CFrame.new(0, 4, 0))
 	task.wait(0.5)
-	R.Notice:FireClient(p, C.Quests[2].Offer .. "\n\nクエスト「ゴブリンキングを倒せ」を受けた！")
+	R.Notice:FireClient(p, Quests[2].Offer .. "\n\nクエスト「ゴブリンキングを倒せ」を受けた！")
 	task.wait(1.5)
 	run("field+notice")
 	-- お店（お知らせも重ねる）
 	p.Character:PivotTo(CFrame.new(-16, 4, 28))
 	task.wait(0.5)
 	local list = {}
-	for _, item in ipairs(C.ShopItems) do
+	for _, item in ipairs(Items) do
 		table.insert(list, { Id = item.Id, Name = item.Name, Price = item.Price, Kind = item.Kind, Desc = item.Desc })
 	end
 	R.ShopOpen:FireClient(p, list)

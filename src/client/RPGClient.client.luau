@@ -19,6 +19,9 @@ local EndingDone = Remotes:WaitForChild("EndingDone")
 local DebugJump = Remotes:WaitForChild("DebugJump")
 local DebugAction = Remotes:WaitForChild("DebugAction")
 local Config = require(ReplicatedStorage.RPG:WaitForChild("Config"))
+local Quests = require(ReplicatedStorage.RPG:WaitForChild("Data"):WaitForChild("Quests"))
+local Story = require(ReplicatedStorage.RPG.Data:WaitForChild("Story"))
+local DebugData = require(ReplicatedStorage.RPG.Data:WaitForChild("Debug"))
 
 local MESSAGE_DELAY = Config.MessageDelay
 local FONT = Enum.Font.SourceSansBold
@@ -221,7 +224,7 @@ local function refreshQuest()
 		questWin.Visible = false
 		return
 	end
-	local q = Config.Quests[idx]
+	local q = Quests[idx]
 	local state = player:GetAttribute("QuestState")
 	if not q then
 		questText.Text = "クエスト：すべてクリア！"
@@ -677,8 +680,8 @@ local function listButton(parent, order, name, label, color)
 	return b
 end
 
-local phases = Config.Debug and Config.Debug.Phases or {}
-local actions = Config.Debug and Config.Debug.Actions or {}
+local phases = DebugData.Phases
+local actions = DebugData.Actions
 local LIST_H = math.max(#phases, #actions) * ROW
 local function refreshDebugButtons()
 	for _, b in ipairs(debugList:GetChildren()) do
@@ -1144,7 +1147,7 @@ local function playEnding(stats)
 	if waitOrCancel(E.FadeTime + 0.5) then
 		return abort()
 	end
-	for _, line in ipairs(E.Lines) do
+	for _, line in ipairs(Story.EndingLines) do
 		addLine(line, lineSize)
 		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then
 			return abort()

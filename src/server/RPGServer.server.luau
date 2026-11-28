@@ -4,6 +4,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RPG = ReplicatedStorage:WaitForChild("RPG")
 local Config = require(RPG:WaitForChild("Config"))
+local Data = RPG:WaitForChild("Data")
+local Lib = RPG:WaitForChild("Lib")
+local Enemies = require(Data:WaitForChild("Enemies"))
+local Items = require(Data:WaitForChild("Items"))
+local Quests = require(Data:WaitForChild("Quests"))
+local Story = require(Data:WaitForChild("Story"))
+local DebugData = require(Data:WaitForChild("Debug"))
+local Stats = require(Lib:WaitForChild("Stats"))
+local BattleCalc = require(Lib:WaitForChild("BattleCalc"))
+local SaveData = require(Lib:WaitForChild("SaveData"))
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
 local Remotes = RPG:WaitForChild("Remotes")
 local BattleStart = Remotes:WaitForChild("BattleStart")
@@ -26,7 +36,7 @@ local cooldown = {} -- [player] = os.clock() まではエンカウントしな�
 local noticeCooldown = {} -- [player] = os.clock() まではボスの「ちかづけない」を出さない
 
 local questIndexById = {}
-for i, q in ipairs(Config.Quests) do
+for i, q in ipairs(Quests) do
 	questIndexById[q.Id] = i
 end
 
@@ -42,7 +52,7 @@ local function setupPlayer(player)
 	local b = Config.Base
 	player:SetAttribute("Level", 1)
 	player:SetAttribute("Exp", 0)
-	player:SetAttribute("NextExp", Config.ExpToNext(1))
+	player:SetAttribute("NextExp", Stats.expToNext(1))
 	player:SetAttribute("MaxHP", b.MaxHP)
 	player:SetAttribute("HP", b.MaxHP)
 	player:SetAttribute("MaxMP", b.MaxMP)
@@ -86,58 +96,45 @@ local function setGold(player, amount)
 end
 
 local itemsById = {}
-for _, item in ipairs(Config.ShopItems) do
+for _, item in ipairs(Items) do
 	itemsById[item.Id] = item
 end
 
 ---------------------------------------------------------------- セーブ・ロード
-local questStates = { none = true, active = true, ready = true }
+local saveContext = {
+	expToNext = Stats.expToNext,
+	maxHerbs = Config.MaxHerbs,
+	items = itemsById,
+	quests = Quests,
+}
 
--- 保存データをプレイヤーに反映する。おかしな値は無視するか範囲内に収める
+-- 保存データをプレイヤーに反映する。おかしな値は SaveData.sanitize が範囲内に直す
 local function applySaveData(player, data)
 	if typeof(data) ~= "table" then
 		return
 	end
-	local function num(v, lo, hi)
-		if typeof(v) ~= "number" or v ~= v then
-			return nil
-		end
-		return math.clamp(math.floor(v), lo, hi)
-	end
-	local level = num(data.Level, 1, 999) or 1
-	player:SetAttribute("Level", level)
-	player:SetAttribute("Exp", num(data.Exp, 0, Config.ExpToNext(level) - 1) or 0)
-	player:SetAttribute("NextExp", Config.ExpToNext(level))
+	local d = SaveData.sanitize(data, saveContext)
+	player:SetAttribute("Level", d.Level)
+	player:SetAttribute("Exp", d.Exp)
+	player:SetAttribute("NextExp", Stats.expToNext(d.Level))
 	-- ステータスはレベルから計算しなおす（保存しない）
-	for stat, base in pairs(Config.Base) do
-		player:SetAttribute(stat, base + (Config.Growth[stat] or 0) * (level - 1))
+	for stat, value in pairs(Stats.forLevel(d.Level)) do
+		player:SetAttribute(stat, value)
 	end
 	player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 	player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-	setGold(player, num(data.Gold, 0, 1e9) or 0)
-	player:SetAttribute("Herbs", num(data.Herbs, 0, Config.MaxHerbs) or 0)
-	-- 装備はIdから攻撃力・防御力を復元する
-	local weapon = itemsById[data.Weapon]
-	if weapon and weapon.Kind == "weapon" then
-		player:SetAttribute("Weapon", weapon.Id)
-		player:SetAttribute("EquipAtk", weapon.Atk)
-	end
-	local shield = itemsById[data.Shield]
-	if shield and shield.Kind == "shield" then
-		player:SetAttribute("Shield", shield.Id)
-		player:SetAttribute("EquipDef", shield.Def)
-	end
-	local qi = num(data.QuestIndex, 1, #Config.Quests + 1) or 1
-	player:SetAttribute("QuestIndex", qi)
-	local qs = questStates[data.QuestState] and data.QuestState or "none"
-	if qi > #Config.Quests then
-		qs = "none"
-	end
-	player:SetAttribute("QuestState", qs)
-	local q = Config.Quests[qi]
-	player:SetAttribute("QuestCount", q and (num(data.QuestCount, 0, q.Count) or 0) or 0)
-	player:SetAttribute("Kills", num(data.Kills, 0, 1e9) or 0)
-	player:SetAttribute("Cleared", data.Cleared == true)
+	setGold(player, d.Gold)
+	player:SetAttribute("Herbs", d.Herbs)
+	-- 装備は Id から攻撃力・防御力を復元する
+	player:SetAttribute("Weapon", d.Weapon)
+	player:SetAttribute("EquipAtk", d.Weapon ~= "" and itemsById[d.Weapon].Atk or 0)
+	player:SetAttribute("Shield", d.Shield)
+	player:SetAttribute("EquipDef", d.Shield ~= "" and itemsById[d.Shield].Def or 0)
+	player:SetAttribute("QuestIndex", d.QuestIndex)
+	player:SetAttribute("QuestState", d.QuestState)
+	player:SetAttribute("QuestCount", d.QuestCount)
+	player:SetAttribute("Kills", d.Kills)
+	player:SetAttribute("Cleared", d.Cleared)
 	syncLeaderstats(player)
 end
 
@@ -191,8 +188,8 @@ type LogLine = string | { text: string, fx: any?, st: any? }
 local function addExp(player, amount, log: { LogLine })
 	local exp = player:GetAttribute("Exp") + amount
 	local level = player:GetAttribute("Level")
-	while exp >= Config.ExpToNext(level) do
-		exp -= Config.ExpToNext(level)
+	while exp >= Stats.expToNext(level) do
+		exp -= Stats.expToNext(level)
 		level += 1
 		local g = Config.Growth
 		for stat, inc in pairs(g) do
@@ -204,7 +201,7 @@ local function addExp(player, amount, log: { LogLine })
 	end
 	player:SetAttribute("Level", level)
 	player:SetAttribute("Exp", exp)
-	player:SetAttribute("NextExp", Config.ExpToNext(level))
+	player:SetAttribute("NextExp", Stats.expToNext(level))
 	syncLeaderstats(player)
 end
 
@@ -396,7 +393,7 @@ end
 
 local function startBattle(player, enemy)
 	local enemyType = enemy:GetAttribute("EnemyType")
-	local def = Config.Enemies[enemyType]
+	local def = Enemies[enemyType]
 	if not def then
 		return
 	end
@@ -466,10 +463,7 @@ end
 EnemiesFolder.ChildAdded:Connect(hookEnemy)
 
 ---------------------------------------------------------------- ターン処理
-local function roll(base)
-	-- ±15% のぶれ。最低1ダメージ
-	return math.max(1, math.floor(base * (0.85 + math.random() * 0.3) + 0.5))
-end
+local rng = Random.new()
 
 local function sendUpdate(player, bt, log)
 	stamp(log, player)
@@ -489,7 +483,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 	local defending = false
 
 	if cmd == "attack" then
-		local dmg = roll(totalAtk(player) - def.Def / 2)
+		local dmg = BattleCalc.physical(totalAtk(player), def.Def, rng)
 		bt.hp -= dmg
 		-- ログの行は文字列か { text, fx }。fx はその行を表示するときにクライアントが出す演出
 		table.insert(log, {
@@ -505,7 +499,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 			return
 		end
 		player:SetAttribute("MP", mp - Config.FireCost)
-		local dmg = roll(6 + player:GetAttribute("Level") * 3) -- 魔法は防御無視
+		local dmg = BattleCalc.fire(player:GetAttribute("Level"), rng) -- 呪文は防御を無視する
 		bt.hp -= dmg
 		table.insert(log, {
 			text = ("%sはファイアを唱えた！ %sに %d のダメージ！"):format(name, def.DisplayName, dmg),
@@ -573,7 +567,7 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		addExp(player, def.Exp, log) -- レベルアップの行は、あとで上がった後の数値が付く
 		player:SetAttribute("Kills", player:GetAttribute("Kills") + 1)
 		-- クエストの進行
-		local q = Config.Quests[player:GetAttribute("QuestIndex")]
+		local q = Quests[player:GetAttribute("QuestIndex")]
 		if q and player:GetAttribute("QuestState") == "active" and q.Target == bt.type then
 			local count = math.min(q.Count, player:GetAttribute("QuestCount") + 1)
 			player:SetAttribute("QuestCount", count)
@@ -606,9 +600,9 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 			table.insert(log, ("%sの痛恨の一撃！"):format(def.DisplayName))
 			stamp(log, player) -- ダメージを受ける前の数値
 		end
-		local dmg = roll(def.Atk * power - totalDef(player) / 2)
+		local dmg = BattleCalc.physical(def.Atk * power, totalDef(player), rng)
 		if defending then
-			dmg = math.max(1, math.floor(dmg / 2))
+			dmg = BattleCalc.defended(dmg)
 		end
 		hp = math.max(0, hp - dmg)
 		player:SetAttribute("HP", hp)
@@ -643,7 +637,7 @@ end
 
 local function shopList()
 	local list = {}
-	for _, item in ipairs(Config.ShopItems) do
+	for _, item in ipairs(Items) do
 		table.insert(list, { Id = item.Id, Name = item.Name, Price = item.Price, Kind = item.Kind, Desc = item.Desc })
 	end
 	return list
@@ -760,9 +754,9 @@ local function talkToElder(player)
 		return
 	end
 	local idx = player:GetAttribute("QuestIndex")
-	local q = Config.Quests[idx]
+	local q = Quests[idx]
 	if not q then
-		Notice:FireClient(player, Config.QuestAllDone)
+		Notice:FireClient(player, Story.QuestAllDone)
 		return
 	end
 	local state = player:GetAttribute("QuestState")
@@ -788,12 +782,12 @@ local function talkToElder(player)
 		player:SetAttribute("QuestIndex", idx + 1)
 		player:SetAttribute("QuestState", "none")
 		player:SetAttribute("QuestCount", 0)
-		if Config.Quests[idx + 1] then
+		if Quests[idx + 1] then
 			table.insert(msg, "（もう一度話しかけてみよう）")
 		end
 		Notice:FireClient(player, table.concat(msg, "\n"))
 		-- 最後のクエストを初めて報告したらエンディング
-		if not Config.Quests[idx + 1] and not player:GetAttribute("Cleared") then
+		if not Quests[idx + 1] and not player:GetAttribute("Cleared") then
 			startEnding(player)
 		end
 	end
@@ -805,7 +799,7 @@ elder.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(talkToElder)
 local debugEnabled = game:GetService("RunService"):IsStudio() and Config.Debug ~= nil and Config.Debug.Enabled == true
 RPG:SetAttribute("DebugEnabled", debugEnabled) -- クライアントはこれを見てボタンを出す
 local phasesById = {}
-for _, ph in ipairs(Config.Debug and Config.Debug.Phases or {}) do
+for _, ph in ipairs(DebugData.Phases) do
 	phasesById[ph.Id] = ph
 end
 
@@ -832,7 +826,7 @@ local function applyPhase(player, phaseId)
 		Herbs = ph.Herbs,
 		Weapon = ph.Weapon,
 		Shield = ph.Shield,
-		QuestIndex = ph.Quest and questIndexById[ph.Quest] or (#Config.Quests + 1),
+		QuestIndex = ph.Quest and questIndexById[ph.Quest] or (#Quests + 1),
 		QuestState = ph.QuestState or "none",
 		QuestCount = ph.QuestCount or 0,
 		Kills = ph.Kills or 0,
@@ -869,12 +863,12 @@ local function applyDebugAction(player, actionId)
 	end
 	local msg
 	if actionId == "boost" then
-		for k, v in pairs(Config.Debug.Boost) do
+		for k, v in pairs(DebugData.Boost) do
 			player:SetAttribute(k, v)
 		end
 		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-		local b = Config.Debug.Boost
+		local b = DebugData.Boost
 		msg = ("最強になった！\nHP %d・MP %d・攻撃 %d・防御 %d"):format(b.MaxHP, b.MaxMP, b.Atk, b.Def)
 	elseif actionId == "heal" then
 		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
@@ -882,7 +876,7 @@ local function applyDebugAction(player, actionId)
 		msg = "HPとMPが全回復した！"
 	elseif actionId == "levelUp" then
 		local lines = {}
-		addExp(player, Config.ExpToNext(player:GetAttribute("Level")) - player:GetAttribute("Exp"), lines)
+		addExp(player, Stats.expToNext(player:GetAttribute("Level")) - player:GetAttribute("Exp"), lines)
 		msg = table.concat(lines, "\n")
 	elseif actionId == "rich" then
 		setGold(player, player:GetAttribute("Gold") + 1000)

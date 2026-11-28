@@ -311,7 +311,7 @@ local function buildVillage()
 end
 
 ---------------------------------------------------------------- 敵
--- 敵は Model。属性 EnemyType が Config.Enemies のキー。PrimaryPart は Body
+-- 敵は Model。属性 EnemyType が Data/Enemies のキー。PrimaryPart は Body
 local function slime(parent, x, z)
 	local m = Instance.new("Model")
 	m.Name = "Slime"

@@ -2,15 +2,18 @@
 return function(H)
 	local p = H.player
 	local C = require(game:GetService("ReplicatedStorage").RPG.Config)
+	local Data = game:GetService("ReplicatedStorage").RPG.Data
+	local Quests, Items = require(Data.Quests), require(Data.Items)
+	local DebugData = require(Data.Debug)
 	H.check("D2 debug enabled in Studio", game:GetService("ReplicatedStorage").RPG:GetAttribute("DebugEnabled") == true)
 	local qIndex, items = {}, {}
-	for i, q in ipairs(C.Quests) do
+	for i, q in ipairs(Quests) do
 		qIndex[q.Id] = i
 	end
-	for _, it in ipairs(C.ShopItems) do
+	for _, it in ipairs(Items) do
 		items[it.Id] = it
 	end
-	for _, ph in ipairs(C.Debug.Phases) do
+	for _, ph in ipairs(DebugData.Phases) do
 		H.hook("phase", ph.Id)
 		task.wait(0.3)
 		local bad = {}
@@ -26,7 +29,7 @@ return function(H)
 		eq("Shield", ph.Shield or "")
 		eq("EquipAtk", ph.Weapon and items[ph.Weapon].Atk or 0)
 		eq("EquipDef", ph.Shield and items[ph.Shield].Def or 0)
-		eq("QuestIndex", ph.Quest and qIndex[ph.Quest] or #C.Quests + 1)
+		eq("QuestIndex", ph.Quest and qIndex[ph.Quest] or #Quests + 1)
 		eq("QuestState", ph.Quest and (ph.QuestState or "none") or "none")
 		eq("QuestCount", ph.QuestCount or 0)
 		eq("Cleared", ph.Cleared == true)
@@ -41,7 +44,10 @@ return function(H)
 	end
 	H.check("D3 save skipped in debug session", H.hook("save") == false)
 	H.hook("debugAction", "boost")
-	H.check("D7 boost", p:GetAttribute("MaxHP") == C.Debug.Boost.MaxHP and p:GetAttribute("Atk") == C.Debug.Boost.Atk)
+	H.check(
+		"D7 boost",
+		p:GetAttribute("MaxHP") == DebugData.Boost.MaxHP and p:GetAttribute("Atk") == DebugData.Boost.Atk
+	)
 	p:SetAttribute("HP", 1)
 	H.hook("debugAction", "heal")
 	H.check("D7 heal", p:GetAttribute("HP") == p:GetAttribute("MaxHP"))
