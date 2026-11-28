@@ -366,7 +366,16 @@ F1-1〜F1-5 PASS。
 - 検証を `tests/framework/`（単体 46 本・EventsCore 20 項目）と `tests/game/`（Suites.luau に一覧）に分けた。全部で 180 項目 PASS（Layout は会話中に「フェーズ」ボタンを隠したので 8 項目減った）
 - 宿屋の検証（V10・V11）は自然回復で HP が増えることがあり、たまに FAIL していたので「全回復していない」で判定するように直した。お店の検証（V12）は店の前で行うようにした
 
-## 後で相談すること（ユーザーの希望、2026-11-28）
+### F2 の結果（2026-11-29）
+
+F2-1〜F2-5 PASS。段階 F 完了。
+- 基本部品のリポジトリ [rpg-framework](https://github.com/dobachi/rpg-framework)（公開）を作り、部品・その検証・設計（ARCHITECTURE.md）・イベントの書き方（EVENTS.md）・シナリオの書き方のルール（SCENARIO_RULES.md）・道具（check.sh・framework_names.py・scenario.py）を移した
+- ゲーム本体は `framework/` に submodule で取り込む（取得は https、push は SSH）。一時フォルダへの `git clone --recursive` から `rojo build` と `scripts/check.sh` が通ることを確かめた
+- シナリオの中身はラッパーの `scenario/roblox-rpg/` に移し、`framework/tools/scenario.py check scenario/roblox-rpg` で検査できる（問題 0）
+- SETUP.md（ラッパー）を `clone --recursive` と基本部品の直し方に合わせて直した
+- 単体テスト 46 本・シナリオ検証 182 項目 PASS、check.sh PASS（基本部品の検査とゲーム固有の名前の検査を含む）
+
+## 後で相談すること（ユーザーの希望、2026-11-28。仕組みは 2026-11-28〜29 に作った：ラッパーの scenario/README.md）
 
 - シナリオを AI と相談しながら書いていく仕組み。RPG のシナリオは複雑なので、シナリオのグラフ構造（イベント・条件・フラグのつながり）を可視化し、それを見ながら AI と相談して育てていく、など
 - 書かれたシナリオをゲームのコードに変換する。シナリオには話の流れや詳細を書き、ゲームとしての細部（座標・数値・演出など）は AI が補って作る
