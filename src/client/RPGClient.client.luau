@@ -73,10 +73,12 @@ local gui = make("ScreenGui", { Name = "RPG", ResetOnSpawn = false, IgnoreGuiIns
 -- 画面が小さい（スマホなど）ときは true。配置は下の「画面サイズに合わせた配置」で決める
 local compact = false
 
----------------------------------------------------------------- HUD（常時表示）
--- 左上はチャット、右上はプレイヤー一覧が使うので、上部中央に置く
+---------------------------------------------------------------- HUD
+-- 左上はチャット、右上はプレイヤー一覧が使うので、上部中央に置く。
+-- フィールドでは1行の細いバー（hudBar）にして、正面の遠くの景色（敵やボス）を隠さないようにする。
+-- 戦闘中は詳しい HUD（hud）に切り替える
 local hud = window({ Name = "HUD", Size = UDim2.fromOffset(300, 144), AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10 }, gui)
+	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10, Visible = false }, gui)
 local hudTitle = text({ Size = UDim2.new(1, 0, 0, 24), Text = "" }, hud)
 local hpText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 28), TextSize = 18 }, hud)
 local setHP = bar(Color3.fromRGB(80, 220, 100), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 34) }, hud)
@@ -86,6 +88,27 @@ local expText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffse
 local setEXP = bar(Color3.fromRGB(240, 200, 60), { Size = UDim2.new(0.55, 0, 0, 10), Position = UDim2.new(0.45, 0, 0, 82) }, hud)
 local invText = text({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 102), TextSize = 18,
 	TextColor3 = Color3.fromRGB(255, 220, 120) }, hud)
+
+-- フィールド用の1行バー：名前 Lv ｜ HP ▬ ｜ MP ▬ ｜ EXP ▬ ｜ お金
+local BAR_W, BAR_H = 640, 40
+local hudBar = window({ Name = "HudBar", Size = UDim2.fromOffset(BAR_W, BAR_H), AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 16), ZIndex = 10 }, gui)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, hudBar)
+local function barText(order, width, props)
+	local t = text({ LayoutOrder = order, Size = UDim2.new(0, width, 1, 0), TextSize = 16,
+		TextTruncate = Enum.TextTruncate.AtEnd }, hudBar)
+	for k, v in pairs(props or {}) do t[k] = v end
+	return t
+end
+local barTitle = barText(1, 176)
+local barHPText = barText(2, 76)
+local setBarHP = bar(Color3.fromRGB(80, 220, 100), { LayoutOrder = 3, Size = UDim2.fromOffset(60, 8) }, hudBar)
+local barMPText = barText(4, 68)
+local setBarMP = bar(Color3.fromRGB(80, 150, 255), { LayoutOrder = 5, Size = UDim2.fromOffset(44, 8) }, hudBar)
+barText(6, 30, { Text = "EXP" })
+local setBarEXP = bar(Color3.fromRGB(240, 200, 60), { LayoutOrder = 7, Size = UDim2.fromOffset(44, 8) }, hudBar)
+local barGold = barText(8, 52, { TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Color3.fromRGB(255, 220, 120) })
 
 -- 戦闘中は、HUD を属性ではなく「いま表示しているメッセージ時点の数値」で描く。
 -- サーバーは結果をすぐ属性に反映するが、メッセージは1行ずつ時間をかけて出すため
@@ -107,13 +130,22 @@ local function refreshHUD()
 	setEXP(a("Exp") / math.max(1, a("NextExp")))
 	invText.Text = ("%dG   やくそう×%d   攻%d 防%d"):format(a("Gold"), a("Herbs"),
 		a("Atk") + a("EquipAtk"), a("Def") + a("EquipDef"))
+	-- フィールド用の1行バー
+	barTitle.Text = hudTitle.Text
+	barHPText.Text = ("HP %d/%d"):format(a("HP"), a("MaxHP"))
+	barMPText.Text = ("MP %d/%d"):format(a("MP"), a("MaxMP"))
+	setBarHP(a("HP") / math.max(1, a("MaxHP")))
+	setBarMP(a("MP") / math.max(1, a("MaxMP")))
+	setBarEXP(a("Exp") / math.max(1, a("NextExp")))
+	barGold.Text = ("%dG"):format(a("Gold"))
 end
 player.AttributeChanged:Connect(refreshHUD)
 refreshHUD()
 
 ---------------------------------------------------------------- クエスト表示（HUD の下）
+-- 1行バーの下、左寄せに置く（画面中央の正面を隠さないため）。位置は「画面サイズに合わせた配置」で決める
 local questWin = window({ Name = "Quest", Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y,
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 168), ZIndex = 10, Visible = false }, gui)
+	AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.5, 0, 0, 168), ZIndex = 10, Visible = false }, gui)
 local questText = text({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18,
 	TextWrapped = true, Text = "" }, questWin)
 
@@ -325,16 +357,19 @@ local cmdGrid = make("UIGridLayout", {
 }, nil)
 
 local scales = {}
-for _, w in ipairs({ hud, questWin, enemyWin, noticeWin, shopWin }) do
+for _, w in ipairs({ hud, hudBar, questWin, enemyWin, noticeWin, shopWin }) do
 	scales[w] = make("UIScale", { Scale = 1 }, w)
 end
 
 -- 小さい画面でお店を開いている間は HUD も隠す（もちきんはお店の見出しに出ている）
+-- 戦闘中は詳しい HUD、フィールドでは1行バー。小さい画面でお店を開いている間はバーも隠す（もちきんはお店の見出しに出ている）
 local function refreshFieldWindows()
-	hud.Visible = not (compact and shopWin.Visible)
+	hud.Visible = battle.Visible
+	hudBar.Visible = not battle.Visible and not (compact and shopWin.Visible)
 	refreshQuest()
 end
 shopWin:GetPropertyChangedSignal("Visible"):Connect(refreshFieldWindows)
+battle:GetPropertyChangedSignal("Visible"):Connect(refreshFieldWindows)
 
 local function applyLayout()
 	local size = gui.AbsoluteSize
@@ -345,8 +380,12 @@ local function applyLayout()
 		local s = math.clamp(math.min((size.Y - CMD_H - MARGIN * 3) / 144, size.X / 1100), 0.5, 0.8)
 		scales[hud].Scale = s
 		hud.Position = UDim2.new(0.5, 0, 0, MARGIN)
+		-- 1行バーは画面の幅に収まる範囲で元の大きさ（スマホでも文字を小さくしすぎない）
+		local barScale = math.min(1, (size.X - MARGIN * 2) / BAR_W)
+		scales[hudBar].Scale = barScale
+		hudBar.Position = UDim2.new(0.5, 0, 0, MARGIN)
 		scales[questWin].Scale = s
-		questWin.Position = UDim2.new(0.5, 0, 0, MARGIN + 144 * s + 4)
+		questWin.Position = UDim2.new(0.5, -BAR_W / 2 * barScale, 0, MARGIN + BAR_H * barScale + 4)
 		scales[enemyWin].Scale = s
 		enemyWin.Position = UDim2.fromOffset(MARGIN, MARGIN)
 		scales[noticeWin].Scale = 0.8
@@ -363,7 +402,8 @@ local function applyLayout()
 	else
 		for _, sc in pairs(scales) do sc.Scale = 1 end
 		hud.Position = UDim2.new(0.5, 0, 0, 16)
-		questWin.Position = UDim2.new(0.5, 0, 0, 168)
+		hudBar.Position = UDim2.new(0.5, 0, 0, 16)
+		questWin.Position = UDim2.new(0.5, -BAR_W / 2, 0, 16 + BAR_H + 6)
 		enemyWin.Position = UDim2.fromOffset(16, 16)
 		shopWin.Position = UDim2.new(0.5, 0, 1, -16)
 		cmdGrid.Parent = nil

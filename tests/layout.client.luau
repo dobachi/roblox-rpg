@@ -12,7 +12,7 @@ _G.layoutCheck = function(scene, phone)
 		table.insert(res, (cond and "PASS " or "FAIL ") .. id .. (info and (" " .. info) or ""))
 	end
 	local wins = {}
-	for _, n in ipairs({ "HUD", "Quest", "Notice", "Shop" }) do
+	for _, n in ipairs({ "HUD", "HudBar", "Quest", "Notice", "Shop" }) do
 		local w = gui:FindFirstChild(n)
 		if w and w.Visible then table.insert(wins, w) end
 	end
