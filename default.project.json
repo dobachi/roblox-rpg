@@ -65,8 +65,11 @@
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "RPGClient": {
-          "$path": "src/client/RPGClient.client.luau"
+        "Main": {
+          "$path": "src/client/Main.client.luau"
+        },
+        "UI": {
+          "$path": "src/client/UI"
         }
       }
     },

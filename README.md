@@ -11,20 +11,24 @@ Roblox のターン制RPG（王道ファンタジー）。
 ## 構成
 
 スクリプトもマップも `src/` のコードが正本。`place.rbxlx` には地面（Baseplate）とスポーン地点だけが入っている。
+設計の考え方は `docs/ARCHITECTURE.md`（RPG ツクール方式のイベントとデータベース、Roblox の標準的な作り）。
 
 | パス | Studio 上の場所 | 内容 |
 |---|---|---|
-| `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config` | 敵・ステータス・お店・クエスト・うろつきの数値設定 |
-| `src/server/RPGServer.server.luau` | `ServerScriptService.RPGServer` | 戦闘計算・経験値・お店・宿屋・クエスト・セーブの呼び出し（すべてサーバー側で判定） |
-| `src/server/SaveService.luau` | `ServerScriptService.SaveService` | DataStore の読み書き（使えないときはメモリに保存） |
+| `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config` | 調整用の数値（成長・時間・範囲） |
+| `src/shared/Data/` | `ReplicatedStorage.RPG.Data` | ゲームの中身：敵・アイテム・クエスト・文章・デバッグ用フェーズ |
+| `src/shared/Lib/` | `ReplicatedStorage.RPG.Lib` | 純粋な計算：能力値と経験値・ダメージ・セーブデータの補正（単体テストあり） |
+| `src/server/Main.server.luau` | `ServerScriptService.Main` | サーバーの入口（部品を起動するだけ） |
+| `src/server/Services/` | `ServerScriptService.Services` | サーバーの部品：World・SaveService・PlayerData・Enemies・Battle・Quests・Story・Town・Debug・TestHook |
 | `src/server/Map.luau` | `ServerScriptService.Map` | マップの配置データと組み立て（村・木・道・敵・ボスの間） |
-| `src/server/MapBuilder.server.luau` | `ServerScriptService.MapBuilder` | 起動時に `Map` でマップを作る |
-| `src/server/EnemyWander.server.luau` | `ServerScriptService.EnemyWander` | 雑魚敵のうろつき |
-| `src/client/RPGClient.client.luau` | `StarterPlayer.StarterPlayerScripts.RPGClient` | HUD・戦闘画面・お店・クエスト表示・戦闘の演出・画面サイズに合わせた配置 |
+| `src/client/Main.client.luau` | `StarterPlayerScripts.Main` | クライアントの入口（画面の部品を起動するだけ） |
+| `src/client/UI/` | `StarterPlayerScripts.UI` | 画面の部品：Kit・Screen・Hud・QuestTracker・BattleScreen・Notice・Shop・Layout・DebugPanel・Ending |
 | `default.project.json` | — | Rojo のマッピング（RemoteEvent と StarterGui の設定もここで定義） |
 | `place.rbxlx` | — | プレイス本体（地面・スポーン地点・ライティングなど） |
-| `tests/` | — | テストプレイ中に流す検証スクリプト（使い方は `tests/README.md`） |
-| `docs/PLAN.md` | — | 機能ごとのゴールと検証ループ、結果 |
+| `tests/` | `ServerStorage.UnitTest`・`ScenarioTests` | 単体テストとシナリオの検証（使い方は `tests/README.md`） |
+| `docs/` | — | 設計（ARCHITECTURE.md）、機能ごとのゴールと検証ループと結果（PLAN.md） |
+
+部品は「登録簿」（`Services/init.luau`・`UI/init.luau`）を通して互いを呼ぶ。部品を足すときは、ファイルを置いて登録簿の `ORDER` に名前を加える。
 
 ## 開発の流れ
 
@@ -36,7 +40,7 @@ Roblox のターン制RPG（王道ファンタジー）。
 
 - **数値を変える**（敵の強さ・値段・経験値など）: `src/shared/Config.luau`
 - **マップを変える**（木・敵・建物の位置や数）: `src/server/Map.luau` の配置データ。Studio 上で直接置いたものは保存されない
-- **新しいスクリプトを足す**: `src/` に置き、`default.project.json` にも対応を追加する
+- **新しい部品を足す**: `src/server/Services/` か `src/client/UI/` に置き、登録簿（`init.luau`）の `ORDER` に名前を加える
 
 ## 開発の道具
 
