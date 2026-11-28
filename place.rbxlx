@@ -1302,6 +1302,8 @@ local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
 local Ending = Remotes:WaitForChild("Ending")
 local EndingDone = Remotes:WaitForChild("EndingDone")
+local DebugJump = Remotes:WaitForChild("DebugJump")
+local DebugAction = Remotes:WaitForChild("DebugAction")
 local Config = require(ReplicatedStorage.RPG:WaitForChild("Config"))
 
 local MESSAGE_DELAY = Config.MessageDelay
@@ -1546,7 +1548,7 @@ refreshHerbButton()
 -- バトルと同じ「黒地に白枠」のウィンドウ。文字数に合わせて高さが伸びる
 local noticeWin = window({
 	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
-	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 20,
+	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 45, -- フェーズの一覧（40）より手前
 }, gui)
 make("UISizeConstraint", { MaxSize = Vector2.new(560, math.huge) }, noticeWin)
 local noticeLabel = text({
@@ -1709,6 +1711,99 @@ local function applyLayout()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 applyLayout()
+
+---------------------------------------------------------------- デバッグ：フェーズを選んで途中から始める（Studio のみ）
+-- サーバーが RPG の属性 DebugEnabled を true にしたときだけ、画面右端に「フェーズ」ボタンを出す
+local RPGFolder = ReplicatedStorage.RPG
+local debugBtn = make("TextButton", {
+	Name = "DebugButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(96, 40), BackgroundColor3 = Color3.fromRGB(90, 40, 40), Font = FONT, TextSize = 18,
+	TextColor3 = WHITE, Text = "フェーズ", Visible = false, ZIndex = 30,
+}, gui)
+make("UICorner", { CornerRadius = UDim.new(0, 8) }, debugBtn)
+make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, debugBtn)
+
+-- 一覧は2列：左がフェーズ、右が「つよさ」（テスト用のステータス操作）。入りきらない列はスクロールする
+local PANEL_W = 560
+local ROW = 44
+local debugPanel = window({ Name = "DebugPanel", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(PANEL_W, 200), Visible = false, ZIndex = 40 }, gui)
+local debugClose = make("TextButton", { Name = "Close", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -40, 0, 0),
+	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×", ZIndex = 40 }, debugPanel)
+
+local function column(name, title, x, width)
+	text({ Name = name .. "Title", Size = UDim2.new(width, -48 * x, 0, 40), Position = UDim2.new(x, 0, 0, 0),
+		Text = title, TextSize = 18, TextColor3 = Color3.fromRGB(255, 220, 120), ZIndex = 40 }, debugPanel)
+	local list = make("ScrollingFrame", { Name = name, Size = UDim2.new(width, -6, 1, -44), Position = UDim2.new(x, x > 0 and 6 or 0, 0, 44),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 40 }, debugPanel)
+	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	return list
+end
+local debugList = column("List", "どこから はじめる？", 0, 0.6)
+local actionList = column("Actions", "つよさ", 0.6, 0.4)
+
+local function listButton(parent, order, name, label, color)
+	local b = make("TextButton", {
+		Name = name, LayoutOrder = order, Size = UDim2.new(1, -8, 0, ROW - 4), BackgroundColor3 = color,
+		Font = FONT, TextSize = 18, TextColor3 = WHITE, Text = "  " .. label, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, AutoButtonColor = true, ZIndex = 40,
+	}, parent)
+	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+	return b
+end
+
+local phases = Config.Debug and Config.Debug.Phases or {}
+local actions = Config.Debug and Config.Debug.Actions or {}
+local LIST_H = math.max(#phases, #actions) * ROW
+local function refreshDebugButtons()
+	for _, b in ipairs(debugList:GetChildren()) do
+		if b:IsA("TextButton") then
+			local current = player:GetAttribute("DebugPhase") == b.Name
+			b.BackgroundColor3 = current and Color3.fromRGB(70, 70, 130) or Color3.fromRGB(35, 35, 70)
+		end
+	end
+end
+for i, ph in ipairs(phases) do
+	listButton(debugList, i, ph.Id, ph.Name, Color3.fromRGB(35, 35, 70)).Activated:Connect(function()
+		debugPanel.Visible = false
+		DebugJump:FireServer(ph.Id)
+	end)
+end
+for i, act in ipairs(actions) do
+	listButton(actionList, i, act.Id, act.Name, Color3.fromRGB(70, 50, 30)).Activated:Connect(function()
+		DebugAction:FireServer(act.Id) -- 続けて押せるよう、一覧は閉じない
+	end)
+end
+player:GetAttributeChangedSignal("DebugPhase"):Connect(refreshDebugButtons)
+
+-- 戦闘中は隠す。一覧の高さは画面に収まるようにする（入りきらなければスクロール）
+local function refreshDebugUI()
+	local enabled = RPGFolder:GetAttribute("DebugEnabled") == true
+	debugBtn.Visible = enabled and not battle.Visible and not debugPanel.Visible
+	if not enabled or battle.Visible then debugPanel.Visible = false end
+	local maxH = math.max(120, gui.AbsoluteSize.Y - 16)
+	local maxW = math.max(300, gui.AbsoluteSize.X - 16)
+	debugPanel.Size = UDim2.fromOffset(math.min(PANEL_W, maxW), math.min(16 + 44 + LIST_H, maxH))
+	-- スマホのスティックとジャンプボタンが一覧に重なるので、開いている間は隠す
+	if not battle.Visible and gui.Enabled then -- 戦闘中とエンディング中は、それぞれの処理に任せる
+		GuiService.TouchControlsEnabled = not debugPanel.Visible
+	end
+end
+debugBtn.Activated:Connect(function()
+	refreshDebugButtons()
+	debugPanel.Visible = true
+	refreshDebugUI()
+end)
+debugClose.Activated:Connect(function()
+	debugPanel.Visible = false
+	refreshDebugUI()
+end)
+RPGFolder:GetAttributeChangedSignal("DebugEnabled"):Connect(refreshDebugUI)
+battle:GetPropertyChangedSignal("Visible"):Connect(refreshDebugUI)
+debugPanel:GetPropertyChangedSignal("Visible"):Connect(refreshDebugUI)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshDebugUI)
+refreshDebugUI()
 
 ---------------------------------------------------------------- 戦闘の演出
 local enemyMaxHP = 1
@@ -1995,6 +2090,8 @@ end
 
 local function playEnding(stats)
 	local E = Config.Ending
+	-- サーバーがエンディングを取り消したら（デバッグでフェーズを切り替えたときなど）、途中でやめて元の画面に戻す
+	if not player:GetAttribute("InEnding") then return end
 	-- 小さい画面では文字を小さくする（元の画面を隠す前に大きさを測る）
 	local small = gui.AbsoluteSize.Y < 500
 	-- 元の画面とタッチ操作を隠す
@@ -2013,6 +2110,22 @@ local function playEnding(stats)
 	make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, small and 4 or 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
 
+	local function abort()
+		gui.Enabled = true
+		setChatVisible(true)
+		GuiService.TouchControlsEnabled = true
+		eg:Destroy()
+	end
+	-- t 秒待つ。途中でエンディングが取り消されたら true を返す
+	local function waitOrCancel(t)
+		local t0 = os.clock()
+		while os.clock() - t0 < t do
+			if not player:GetAttribute("InEnding") then return true end
+			task.wait(0.1)
+		end
+		return false
+	end
+
 	local order = 0
 	local function addLine(textValue, size, color)
 		order += 1
@@ -2025,19 +2138,19 @@ local function playEnding(stats)
 	end
 
 	TweenService:Create(bg, TweenInfo.new(E.FadeTime), { BackgroundTransparency = 0 }):Play()
-	task.wait(E.FadeTime + 0.5)
+	if waitOrCancel(E.FadeTime + 0.5) then return abort() end
 	for _, line in ipairs(E.Lines) do
 		addLine(line, lineSize)
-		task.wait(line == "" and E.LineInterval / 2 or E.LineInterval)
+		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then return abort() end
 	end
-	task.wait(E.LineInterval / 2)
+	if waitOrCancel(E.LineInterval / 2) then return abort() end
 	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
 	addLine(("Lv %d　　たおした まもの %d ひき　　もちきん %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
 		small and 16 or 22, Color3.fromRGB(255, 220, 120))
-	task.wait(E.LineInterval)
+	if waitOrCancel(E.LineInterval) then return abort() end
 	addLine("〜 おしまい 〜", small and 28 or 44)
 	addLine("Thank you for playing!", small and 16 or 22, Color3.fromRGB(190, 190, 220))
-	task.wait(E.LineInterval)
+	if waitOrCancel(E.LineInterval) then return abort() end
 
 	order += 1
 	local btn = make("TextButton", {
@@ -2048,7 +2161,12 @@ local function playEnding(stats)
 	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 	eg:SetAttribute("Ready", true) -- 検証用：ボタンまで出た
 
-	btn.Activated:Wait()
+	local clicked = false
+	btn.Activated:Connect(function() clicked = true end)
+	while not clicked do
+		if not player:GetAttribute("InEnding") then return abort() end
+		task.wait(0.1)
+	end
 	btn.Active = false
 	for _, d in ipairs(body:GetChildren()) do
 		if d:IsA("TextLabel") or d:IsA("TextButton") then
@@ -2840,6 +2958,32 @@ end)
 						<UniqueId name="UniqueId">319215261a0a82a10b1c1cd900005135</UniqueId>
 					</Properties>
 				</Item>
+				<Item class="RemoteEvent" referent="RBX6184C828B39C4B8183C99E267B3C836D">
+					<Properties>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">DebugJump</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">319215261a0a82a10b1c1cd9000080df</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="RemoteEvent" referent="RBX24AA43E8741D45DB96D7A4ECA69EF9CF">
+					<Properties>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">DebugAction</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">319215261a0a82a10b1c1cd90000844b</UniqueId>
+					</Properties>
+				</Item>
 			</Item>
 			<Item class="ModuleScript" referent="RBX31B2595779AB45C38C41244D126D7803">
 				<Properties>
@@ -2932,6 +3076,49 @@ Config.MessageDelay = 0.9
 -- この間にクライアントは画面を暗くする
 Config.ReviveDelay = 2
 
+-- デバッグ用：シナリオのフェーズ（Studio のテストプレイでだけ使える）
+-- 画面右端の「フェーズ」ボタンから選ぶか、StartPhase にフェーズの Id を書くと、そのフェーズから始まる。
+-- フェーズに飛んだ後は保存しない（セーブデータを上書きしないため）
+--   Quest:      いま取り組んでいるクエストの Id（nil なら全クエスト完了）
+--   QuestState: "none" 受注前 / "active" 進行中 / "ready" 報告待ち
+--   Position:   飛んだ先の位置
+--   ResetBoss:  true ならボスを復活させておく
+Config.Debug = {
+	Enabled = true,     -- false にすると Studio でも使えなくする
+	StartPhase = nil,   -- 例: "beforeBoss"。nil ならセーブデータのとおりに始まる
+	Phases = {
+		{ Id = "start", Name = "1. はじめから",
+			Level = 1, Gold = 0, Herbs = 0, Quest = "GoblinHunt", QuestState = "none",
+			Position = Vector3.new(0, 4, 0) },
+		{ Id = "goblinHunt", Name = "2. ゴブリンたいじ（受注直後）",
+			Level = 3, Gold = 40, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "active",
+			Kills = 6, Position = Vector3.new(0, 4, -60) },
+		{ Id = "goblinReport", Name = "3. ゴブリンたいじ（報告前）",
+			Level = 4, Gold = 70, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "ready", QuestCount = 3,
+			Kills = 10, Position = Vector3.new(0, 4, 26) },
+		{ Id = "kingHunt", Name = "4. ゴブリンキング（受注直後）",
+			Level = 6, Gold = 60, Herbs = 5, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "active",
+			Kills = 18, Position = Vector3.new(0, 4, 26) },
+		{ Id = "beforeBoss", Name = "5. ボスの間の前",
+			Level = 6, Gold = 60, Herbs = 5, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "active",
+			Kills = 18, Position = Vector3.new(0, 4, -128), ResetBoss = true },
+		{ Id = "kingReport", Name = "6. ボス撃破・報告前",
+			Level = 7, Gold = 210, Herbs = 2, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "ready", QuestCount = 1,
+			Kills = 19, Position = Vector3.new(0, 4, 26) },
+		{ Id = "cleared", Name = "7. クリア後",
+			Level = 7, Gold = 510, Herbs = 2, Weapon = "IronSword", Shield = "WoodShield", Quest = nil,
+			Kills = 19, Cleared = true, Position = Vector3.new(0, 4, 26) },
+	},
+	-- テスト用のステータス操作（フェーズの一覧の下に出る）。使った後は保存しない
+	Actions = {
+		{ Id = "boost", Name = "さいきょうにする" },
+		{ Id = "heal", Name = "ぜんかいふく" },
+		{ Id = "levelUp", Name = "レベルアップ" },
+		{ Id = "rich", Name = "おかね・やくそう" },
+	},
+	Boost = { MaxHP = 999, MaxMP = 99, Atk = 99, Def = 99 }, -- 「さいきょうにする」の値（レベルや装備の分はそのまま）
+}
+
 function Config.ExpToNext(level)
 	return math.floor(10 * level ^ 1.5)
 end
@@ -2984,6 +3171,8 @@ local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
 local Ending = Remotes:WaitForChild("Ending")
 local EndingDone = Remotes:WaitForChild("EndingDone")
+local DebugJump = Remotes:WaitForChild("DebugJump")
+local DebugAction = Remotes:WaitForChild("DebugAction")
 local TweenService = game:GetService("TweenService")
 
 local EnemiesFolder = workspace:WaitForChild("Enemies")
@@ -3030,6 +3219,7 @@ local function setupPlayer(player)
 	player:SetAttribute("Cleared", false)     -- エンディングを見たか
 	player:SetAttribute("InEnding", false)
 	player:SetAttribute("Downed", false)      -- 全滅して復活を待っている間 true
+	player:SetAttribute("DebugSession", false) -- デバッグ用のフェーズに飛んだら true（保存しない）
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -3116,6 +3306,7 @@ end
 
 local function savePlayer(player)
 	if not player:GetAttribute("DataLoaded") then return false end
+	if player:GetAttribute("DebugSession") then return false end -- デバッグ中の状態でセーブデータを上書きしない
 	local ok, err = SaveService.Save(player.UserId, SaveService.Snapshot(player))
 	if ok then
 		player:SetAttribute("LastSaved", os.time())
@@ -3297,7 +3488,8 @@ local function endBattle(player, result, log)
 		local wait = #log * Config.MessageDelay + Config.ReviveDelay
 		cooldown[player] = os.clock() + wait + Config.BattleCooldown
 		task.delay(wait, function()
-			if not player.Parent then return end
+			-- 待っている間にデバッグでフェーズを切り替えたら（Downed が false に戻されていたら）何もしない
+			if not player.Parent or not player:GetAttribute("Downed") then return end
 			player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 			player:SetAttribute("MP", player:GetAttribute("MaxMP"))
 			local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
@@ -3675,10 +3867,109 @@ local function talkToElder(player)
 end
 elder.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(talkToElder)
 
+---------------------------------------------------------------- デバッグ：シナリオのフェーズ（Studio のみ）
+-- Config.Debug.Phases のどれかの状態にして、その位置へ移す。公開したゲームでは使えない
+local debugEnabled = game:GetService("RunService"):IsStudio() and Config.Debug ~= nil and Config.Debug.Enabled == true
+RPG:SetAttribute("DebugEnabled", debugEnabled) -- クライアントはこれを見てボタンを出す
+local phasesById = {}
+for _, ph in ipairs(Config.Debug and Config.Debug.Phases or {}) do
+	phasesById[ph.Id] = ph
+end
+
+local function applyPhase(player, phaseId)
+	local ph = phasesById[phaseId]
+	if not ph then return false end
+	-- 戦闘中・エンディング中・全滅の復活待ちを片づける
+	if battles[player] then
+		endBattle(player, "run", { "（デバッグ）フェーズを きりかえた。" })
+	end
+	player:SetAttribute("InEnding", false)
+	player:SetAttribute("Downed", false)
+	-- 装備はいったん外す（applySaveData は正しい Id のときだけ装備するため）
+	player:SetAttribute("Weapon", "")
+	player:SetAttribute("EquipAtk", 0)
+	player:SetAttribute("Shield", "")
+	player:SetAttribute("EquipDef", 0)
+	applySaveData(player, {
+		Level = ph.Level, Exp = 0, Gold = ph.Gold, Herbs = ph.Herbs, Weapon = ph.Weapon, Shield = ph.Shield,
+		QuestIndex = ph.Quest and questIndexById[ph.Quest] or (#Config.Quests + 1),
+		QuestState = ph.QuestState or "none", QuestCount = ph.QuestCount or 0,
+		Kills = ph.Kills or 0, Cleared = ph.Cleared == true,
+	})
+	player:SetAttribute("DebugSession", true)
+	player:SetAttribute("DebugPhase", ph.Id)
+	if ph.ResetBoss then
+		local king = EnemiesFolder:FindFirstChild("GoblinKing")
+		if king then
+			setEnemyVisible(king, true)
+			king:SetAttribute("Defeated", false)
+			king:SetAttribute("Busy", false)
+		end
+	end
+	cooldown[player] = os.clock() + Config.BattleCooldown -- 飛んだ先ですぐ戦闘にならないように
+	local char = player.Character or player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart", 5)
+	if root then
+		root.Anchored = false
+		char:PivotTo(CFrame.new(ph.Position))
+	end
+	Notice:FireClient(player, ("（デバッグ）「%s」から はじめます。\nこの あいだは セーブされません。"):format(ph.Name))
+	return true
+end
+
+-- テスト用のステータス操作。戦闘中は使えない（戦闘画面の表示とずれるため）
+local function applyDebugAction(player, actionId)
+	if battles[player] then return false end
+	local msg
+	if actionId == "boost" then
+		for k, v in pairs(Config.Debug.Boost) do
+			player:SetAttribute(k, v)
+		end
+		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
+		local b = Config.Debug.Boost
+		msg = ("さいきょうに なった！（HP %d・MP %d・こうげき %d・ぼうぎょ %d）"):format(b.MaxHP, b.MaxMP, b.Atk, b.Def)
+	elseif actionId == "heal" then
+		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
+		msg = "HPと MPが ぜんかいふくした！"
+	elseif actionId == "levelUp" then
+		local lines = {}
+		addExp(player, Config.ExpToNext(player:GetAttribute("Level")) - player:GetAttribute("Exp"), lines)
+		msg = table.concat(lines, "\n")
+	elseif actionId == "rich" then
+		setGold(player, player:GetAttribute("Gold") + 1000)
+		player:SetAttribute("Herbs", Config.MaxHerbs)
+		msg = ("おかねを 1000G、やくそうを %dこ もらった！"):format(Config.MaxHerbs)
+	else
+		return false
+	end
+	player:SetAttribute("DebugSession", true)
+	Notice:FireClient(player, "（デバッグ）" .. msg .. "\nこの あいだは セーブされません。")
+	return true
+end
+
+DebugAction.OnServerEvent:Connect(function(player, actionId)
+	if not RPG:GetAttribute("DebugEnabled") or typeof(actionId) ~= "string" then return end
+	applyDebugAction(player, actionId)
+end)
+
+DebugJump.OnServerEvent:Connect(function(player, phaseId)
+	-- 公開したゲームでは無視する（属性はサーバーしか変えられない）
+	if not RPG:GetAttribute("DebugEnabled") or typeof(phaseId) ~= "string" then return end
+	applyPhase(player, phaseId)
+end)
+
 ---------------------------------------------------------------- 接続・切断・自然回復
 local function onPlayerAdded(player)
 	setupPlayer(player)
-	task.spawn(loadPlayer, player)
+	task.spawn(function()
+		loadPlayer(player)
+		-- Config.Debug.StartPhase が書いてあれば、そのフェーズから始める
+		if debugEnabled and Config.Debug.StartPhase and player.Parent then
+			applyPhase(player, Config.Debug.StartPhase)
+		end
+	end)
 	player.CharacterAdded:Connect(function()
 		-- 戦闘中にリセットしたら戦闘は終了扱い
 		if battles[player] then
@@ -3762,6 +4053,10 @@ if game:GetService("RunService"):IsStudio() then
 			return SaveService.Wipe(player.UserId)
 		elseif action == "saveMode" then
 			return SaveService.Mode
+		elseif action == "phase" then
+			return applyPhase(player, arg)
+		elseif action == "debugAction" then
+			return applyDebugAction(player, arg)
 		end
 		return true
 	end

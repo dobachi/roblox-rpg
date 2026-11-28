@@ -12,7 +12,7 @@ _G.layoutCheck = function(scene, phone)
 		table.insert(res, (cond and "PASS " or "FAIL ") .. id .. (info and (" " .. info) or ""))
 	end
 	local wins = {}
-	for _, n in ipairs({ "HUD", "HudBar", "Quest", "Notice", "Shop" }) do
+	for _, n in ipairs({ "HUD", "HudBar", "Quest", "Notice", "Shop", "DebugButton", "DebugPanel" }) do
 		local w = gui:FindFirstChild(n)
 		if w and w.Visible then table.insert(wins, w) end
 	end
@@ -28,11 +28,12 @@ _G.layoutCheck = function(scene, phone)
 		local p, s = rect(w)
 		check("M1 inside " .. w.Name, p.X >= -1 and p.Y >= -1 and p.X + s.X <= area.X + 1 and p.Y + s.Y <= area.Y + 1)
 	end
-	-- お知らせはお店の上に重ねて出すことがあるので、その組だけは許す
+	-- お知らせはお店の上に重ねて出すことがあるので、その組は許す。フェーズの一覧（デバッグ用）も重なってよい
 	for i = 1, #wins do
 		for j = i + 1, #wins do
 			local a, b = wins[i], wins[j]
 			local allowed = (a.Name == "Notice" and b.Name == "Shop") or (a.Name == "Shop" and b.Name == "Notice")
+				or a.Name == "DebugPanel" or b.Name == "DebugPanel" -- フェーズの一覧は一時的に手前に重ねて出すもの
 			if not allowed then
 				local pa, sa = rect(a)
 				local pb, sb = rect(b)

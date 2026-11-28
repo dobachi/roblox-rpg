@@ -15,6 +15,8 @@ local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
 local Ending = Remotes:WaitForChild("Ending")
 local EndingDone = Remotes:WaitForChild("EndingDone")
+local DebugJump = Remotes:WaitForChild("DebugJump")
+local DebugAction = Remotes:WaitForChild("DebugAction")
 local TweenService = game:GetService("TweenService")
 
 local EnemiesFolder = workspace:WaitForChild("Enemies")
@@ -61,6 +63,7 @@ local function setupPlayer(player)
 	player:SetAttribute("Cleared", false)     -- エンディングを見たか
 	player:SetAttribute("InEnding", false)
 	player:SetAttribute("Downed", false)      -- 全滅して復活を待っている間 true
+	player:SetAttribute("DebugSession", false) -- デバッグ用のフェーズに飛んだら true（保存しない）
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -147,6 +150,7 @@ end
 
 local function savePlayer(player)
 	if not player:GetAttribute("DataLoaded") then return false end
+	if player:GetAttribute("DebugSession") then return false end -- デバッグ中の状態でセーブデータを上書きしない
 	local ok, err = SaveService.Save(player.UserId, SaveService.Snapshot(player))
 	if ok then
 		player:SetAttribute("LastSaved", os.time())
@@ -328,7 +332,8 @@ local function endBattle(player, result, log)
 		local wait = #log * Config.MessageDelay + Config.ReviveDelay
 		cooldown[player] = os.clock() + wait + Config.BattleCooldown
 		task.delay(wait, function()
-			if not player.Parent then return end
+			-- 待っている間にデバッグでフェーズを切り替えたら（Downed が false に戻されていたら）何もしない
+			if not player.Parent or not player:GetAttribute("Downed") then return end
 			player:SetAttribute("HP", player:GetAttribute("MaxHP"))
 			player:SetAttribute("MP", player:GetAttribute("MaxMP"))
 			local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
@@ -706,10 +711,109 @@ local function talkToElder(player)
 end
 elder.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(talkToElder)
 
+---------------------------------------------------------------- デバッグ：シナリオのフェーズ（Studio のみ）
+-- Config.Debug.Phases のどれかの状態にして、その位置へ移す。公開したゲームでは使えない
+local debugEnabled = game:GetService("RunService"):IsStudio() and Config.Debug ~= nil and Config.Debug.Enabled == true
+RPG:SetAttribute("DebugEnabled", debugEnabled) -- クライアントはこれを見てボタンを出す
+local phasesById = {}
+for _, ph in ipairs(Config.Debug and Config.Debug.Phases or {}) do
+	phasesById[ph.Id] = ph
+end
+
+local function applyPhase(player, phaseId)
+	local ph = phasesById[phaseId]
+	if not ph then return false end
+	-- 戦闘中・エンディング中・全滅の復活待ちを片づける
+	if battles[player] then
+		endBattle(player, "run", { "（デバッグ）フェーズを きりかえた。" })
+	end
+	player:SetAttribute("InEnding", false)
+	player:SetAttribute("Downed", false)
+	-- 装備はいったん外す（applySaveData は正しい Id のときだけ装備するため）
+	player:SetAttribute("Weapon", "")
+	player:SetAttribute("EquipAtk", 0)
+	player:SetAttribute("Shield", "")
+	player:SetAttribute("EquipDef", 0)
+	applySaveData(player, {
+		Level = ph.Level, Exp = 0, Gold = ph.Gold, Herbs = ph.Herbs, Weapon = ph.Weapon, Shield = ph.Shield,
+		QuestIndex = ph.Quest and questIndexById[ph.Quest] or (#Config.Quests + 1),
+		QuestState = ph.QuestState or "none", QuestCount = ph.QuestCount or 0,
+		Kills = ph.Kills or 0, Cleared = ph.Cleared == true,
+	})
+	player:SetAttribute("DebugSession", true)
+	player:SetAttribute("DebugPhase", ph.Id)
+	if ph.ResetBoss then
+		local king = EnemiesFolder:FindFirstChild("GoblinKing")
+		if king then
+			setEnemyVisible(king, true)
+			king:SetAttribute("Defeated", false)
+			king:SetAttribute("Busy", false)
+		end
+	end
+	cooldown[player] = os.clock() + Config.BattleCooldown -- 飛んだ先ですぐ戦闘にならないように
+	local char = player.Character or player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart", 5)
+	if root then
+		root.Anchored = false
+		char:PivotTo(CFrame.new(ph.Position))
+	end
+	Notice:FireClient(player, ("（デバッグ）「%s」から はじめます。\nこの あいだは セーブされません。"):format(ph.Name))
+	return true
+end
+
+-- テスト用のステータス操作。戦闘中は使えない（戦闘画面の表示とずれるため）
+local function applyDebugAction(player, actionId)
+	if battles[player] then return false end
+	local msg
+	if actionId == "boost" then
+		for k, v in pairs(Config.Debug.Boost) do
+			player:SetAttribute(k, v)
+		end
+		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
+		local b = Config.Debug.Boost
+		msg = ("さいきょうに なった！（HP %d・MP %d・こうげき %d・ぼうぎょ %d）"):format(b.MaxHP, b.MaxMP, b.Atk, b.Def)
+	elseif actionId == "heal" then
+		player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+		player:SetAttribute("MP", player:GetAttribute("MaxMP"))
+		msg = "HPと MPが ぜんかいふくした！"
+	elseif actionId == "levelUp" then
+		local lines = {}
+		addExp(player, Config.ExpToNext(player:GetAttribute("Level")) - player:GetAttribute("Exp"), lines)
+		msg = table.concat(lines, "\n")
+	elseif actionId == "rich" then
+		setGold(player, player:GetAttribute("Gold") + 1000)
+		player:SetAttribute("Herbs", Config.MaxHerbs)
+		msg = ("おかねを 1000G、やくそうを %dこ もらった！"):format(Config.MaxHerbs)
+	else
+		return false
+	end
+	player:SetAttribute("DebugSession", true)
+	Notice:FireClient(player, "（デバッグ）" .. msg .. "\nこの あいだは セーブされません。")
+	return true
+end
+
+DebugAction.OnServerEvent:Connect(function(player, actionId)
+	if not RPG:GetAttribute("DebugEnabled") or typeof(actionId) ~= "string" then return end
+	applyDebugAction(player, actionId)
+end)
+
+DebugJump.OnServerEvent:Connect(function(player, phaseId)
+	-- 公開したゲームでは無視する（属性はサーバーしか変えられない）
+	if not RPG:GetAttribute("DebugEnabled") or typeof(phaseId) ~= "string" then return end
+	applyPhase(player, phaseId)
+end)
+
 ---------------------------------------------------------------- 接続・切断・自然回復
 local function onPlayerAdded(player)
 	setupPlayer(player)
-	task.spawn(loadPlayer, player)
+	task.spawn(function()
+		loadPlayer(player)
+		-- Config.Debug.StartPhase が書いてあれば、そのフェーズから始める
+		if debugEnabled and Config.Debug.StartPhase and player.Parent then
+			applyPhase(player, Config.Debug.StartPhase)
+		end
+	end)
 	player.CharacterAdded:Connect(function()
 		-- 戦闘中にリセットしたら戦闘は終了扱い
 		if battles[player] then
@@ -793,6 +897,10 @@ if game:GetService("RunService"):IsStudio() then
 			return SaveService.Wipe(player.UserId)
 		elseif action == "saveMode" then
 			return SaveService.Mode
+		elseif action == "phase" then
+			return applyPhase(player, arg)
+		elseif action == "debugAction" then
+			return applyDebugAction(player, arg)
 		end
 		return true
 	end

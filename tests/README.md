@@ -30,3 +30,8 @@ Server 側の `ServerStorage.RPGTest`（Studio のときだけ作られるフッ
 2. `battle_timing.server.luau` を **Server** で実行（`scene` を "lose" か "win" にする）
 3. Client で戦闘コマンドを送る（lose は `defend` を1回、win は `attack` を戦闘が終わるまで）
 4. Client で `return _G.battleTimingReport()` → 行ごとの HUD 表示を見て、期待どおりか確かめる
+
+## タスク8（途中から遊べるデバッグ機能）
+
+1. `debug_phases.server.luau` を **Server** で実行（全フェーズへの移動・つよさ・戦闘中/エンディング中の移動）
+2. 画面の「フェーズ」ボタンは `user_mouse_input` で `LocalPlayer.PlayerGui.RPG.DebugButton` → `DebugPanel.List.<フェーズId>` / `DebugPanel.Actions.<操作Id>` を押して確かめる

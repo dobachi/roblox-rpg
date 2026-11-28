@@ -36,6 +36,12 @@
           },
           "EndingDone": {
             "$className": "RemoteEvent"
+          },
+          "DebugJump": {
+            "$className": "RemoteEvent"
+          },
+          "DebugAction": {
+            "$className": "RemoteEvent"
           }
         }
       }

@@ -86,6 +86,49 @@ Config.MessageDelay = 0.9
 -- この間にクライアントは画面を暗くする
 Config.ReviveDelay = 2
 
+-- デバッグ用：シナリオのフェーズ（Studio のテストプレイでだけ使える）
+-- 画面右端の「フェーズ」ボタンから選ぶか、StartPhase にフェーズの Id を書くと、そのフェーズから始まる。
+-- フェーズに飛んだ後は保存しない（セーブデータを上書きしないため）
+--   Quest:      いま取り組んでいるクエストの Id（nil なら全クエスト完了）
+--   QuestState: "none" 受注前 / "active" 進行中 / "ready" 報告待ち
+--   Position:   飛んだ先の位置
+--   ResetBoss:  true ならボスを復活させておく
+Config.Debug = {
+	Enabled = true,     -- false にすると Studio でも使えなくする
+	StartPhase = nil,   -- 例: "beforeBoss"。nil ならセーブデータのとおりに始まる
+	Phases = {
+		{ Id = "start", Name = "1. はじめから",
+			Level = 1, Gold = 0, Herbs = 0, Quest = "GoblinHunt", QuestState = "none",
+			Position = Vector3.new(0, 4, 0) },
+		{ Id = "goblinHunt", Name = "2. ゴブリンたいじ（受注直後）",
+			Level = 3, Gold = 40, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "active",
+			Kills = 6, Position = Vector3.new(0, 4, -60) },
+		{ Id = "goblinReport", Name = "3. ゴブリンたいじ（報告前）",
+			Level = 4, Gold = 70, Herbs = 3, Weapon = "CopperSword", Quest = "GoblinHunt", QuestState = "ready", QuestCount = 3,
+			Kills = 10, Position = Vector3.new(0, 4, 26) },
+		{ Id = "kingHunt", Name = "4. ゴブリンキング（受注直後）",
+			Level = 6, Gold = 60, Herbs = 5, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "active",
+			Kills = 18, Position = Vector3.new(0, 4, 26) },
+		{ Id = "beforeBoss", Name = "5. ボスの間の前",
+			Level = 6, Gold = 60, Herbs = 5, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "active",
+			Kills = 18, Position = Vector3.new(0, 4, -128), ResetBoss = true },
+		{ Id = "kingReport", Name = "6. ボス撃破・報告前",
+			Level = 7, Gold = 210, Herbs = 2, Weapon = "IronSword", Shield = "WoodShield", Quest = "KingHunt", QuestState = "ready", QuestCount = 1,
+			Kills = 19, Position = Vector3.new(0, 4, 26) },
+		{ Id = "cleared", Name = "7. クリア後",
+			Level = 7, Gold = 510, Herbs = 2, Weapon = "IronSword", Shield = "WoodShield", Quest = nil,
+			Kills = 19, Cleared = true, Position = Vector3.new(0, 4, 26) },
+	},
+	-- テスト用のステータス操作（フェーズの一覧の下に出る）。使った後は保存しない
+	Actions = {
+		{ Id = "boost", Name = "さいきょうにする" },
+		{ Id = "heal", Name = "ぜんかいふく" },
+		{ Id = "levelUp", Name = "レベルアップ" },
+		{ Id = "rich", Name = "おかね・やくそう" },
+	},
+	Boost = { MaxHP = 999, MaxMP = 99, Atk = 99, Def = 99 }, -- 「さいきょうにする」の値（レベルや装備の分はそのまま）
+}
+
 function Config.ExpToNext(level)
 	return math.floor(10 * level ^ 1.5)
 end

@@ -16,6 +16,8 @@ local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
 local Ending = Remotes:WaitForChild("Ending")
 local EndingDone = Remotes:WaitForChild("EndingDone")
+local DebugJump = Remotes:WaitForChild("DebugJump")
+local DebugAction = Remotes:WaitForChild("DebugAction")
 local Config = require(ReplicatedStorage.RPG:WaitForChild("Config"))
 
 local MESSAGE_DELAY = Config.MessageDelay
@@ -260,7 +262,7 @@ refreshHerbButton()
 -- バトルと同じ「黒地に白枠」のウィンドウ。文字数に合わせて高さが伸びる
 local noticeWin = window({
 	Name = "Notice", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
-	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 20,
+	Size = UDim2.new(1, -32, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 45, -- フェーズの一覧（40）より手前
 }, gui)
 make("UISizeConstraint", { MaxSize = Vector2.new(560, math.huge) }, noticeWin)
 local noticeLabel = text({
@@ -423,6 +425,99 @@ local function applyLayout()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 applyLayout()
+
+---------------------------------------------------------------- デバッグ：フェーズを選んで途中から始める（Studio のみ）
+-- サーバーが RPG の属性 DebugEnabled を true にしたときだけ、画面右端に「フェーズ」ボタンを出す
+local RPGFolder = ReplicatedStorage.RPG
+local debugBtn = make("TextButton", {
+	Name = "DebugButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(96, 40), BackgroundColor3 = Color3.fromRGB(90, 40, 40), Font = FONT, TextSize = 18,
+	TextColor3 = WHITE, Text = "フェーズ", Visible = false, ZIndex = 30,
+}, gui)
+make("UICorner", { CornerRadius = UDim.new(0, 8) }, debugBtn)
+make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, debugBtn)
+
+-- 一覧は2列：左がフェーズ、右が「つよさ」（テスト用のステータス操作）。入りきらない列はスクロールする
+local PANEL_W = 560
+local ROW = 44
+local debugPanel = window({ Name = "DebugPanel", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+	Size = UDim2.fromOffset(PANEL_W, 200), Visible = false, ZIndex = 40 }, gui)
+local debugClose = make("TextButton", { Name = "Close", Size = UDim2.fromOffset(40, 40), Position = UDim2.new(1, -40, 0, 0),
+	BackgroundTransparency = 1, Font = FONT, TextSize = 26, TextColor3 = WHITE, Text = "×", ZIndex = 40 }, debugPanel)
+
+local function column(name, title, x, width)
+	text({ Name = name .. "Title", Size = UDim2.new(width, -48 * x, 0, 40), Position = UDim2.new(x, 0, 0, 0),
+		Text = title, TextSize = 18, TextColor3 = Color3.fromRGB(255, 220, 120), ZIndex = 40 }, debugPanel)
+	local list = make("ScrollingFrame", { Name = name, Size = UDim2.new(width, -6, 1, -44), Position = UDim2.new(x, x > 0 and 6 or 0, 0, 44),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 40 }, debugPanel)
+	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	return list
+end
+local debugList = column("List", "どこから はじめる？", 0, 0.6)
+local actionList = column("Actions", "つよさ", 0.6, 0.4)
+
+local function listButton(parent, order, name, label, color)
+	local b = make("TextButton", {
+		Name = name, LayoutOrder = order, Size = UDim2.new(1, -8, 0, ROW - 4), BackgroundColor3 = color,
+		Font = FONT, TextSize = 18, TextColor3 = WHITE, Text = "  " .. label, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, AutoButtonColor = true, ZIndex = 40,
+	}, parent)
+	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+	return b
+end
+
+local phases = Config.Debug and Config.Debug.Phases or {}
+local actions = Config.Debug and Config.Debug.Actions or {}
+local LIST_H = math.max(#phases, #actions) * ROW
+local function refreshDebugButtons()
+	for _, b in ipairs(debugList:GetChildren()) do
+		if b:IsA("TextButton") then
+			local current = player:GetAttribute("DebugPhase") == b.Name
+			b.BackgroundColor3 = current and Color3.fromRGB(70, 70, 130) or Color3.fromRGB(35, 35, 70)
+		end
+	end
+end
+for i, ph in ipairs(phases) do
+	listButton(debugList, i, ph.Id, ph.Name, Color3.fromRGB(35, 35, 70)).Activated:Connect(function()
+		debugPanel.Visible = false
+		DebugJump:FireServer(ph.Id)
+	end)
+end
+for i, act in ipairs(actions) do
+	listButton(actionList, i, act.Id, act.Name, Color3.fromRGB(70, 50, 30)).Activated:Connect(function()
+		DebugAction:FireServer(act.Id) -- 続けて押せるよう、一覧は閉じない
+	end)
+end
+player:GetAttributeChangedSignal("DebugPhase"):Connect(refreshDebugButtons)
+
+-- 戦闘中は隠す。一覧の高さは画面に収まるようにする（入りきらなければスクロール）
+local function refreshDebugUI()
+	local enabled = RPGFolder:GetAttribute("DebugEnabled") == true
+	debugBtn.Visible = enabled and not battle.Visible and not debugPanel.Visible
+	if not enabled or battle.Visible then debugPanel.Visible = false end
+	local maxH = math.max(120, gui.AbsoluteSize.Y - 16)
+	local maxW = math.max(300, gui.AbsoluteSize.X - 16)
+	debugPanel.Size = UDim2.fromOffset(math.min(PANEL_W, maxW), math.min(16 + 44 + LIST_H, maxH))
+	-- スマホのスティックとジャンプボタンが一覧に重なるので、開いている間は隠す
+	if not battle.Visible and gui.Enabled then -- 戦闘中とエンディング中は、それぞれの処理に任せる
+		GuiService.TouchControlsEnabled = not debugPanel.Visible
+	end
+end
+debugBtn.Activated:Connect(function()
+	refreshDebugButtons()
+	debugPanel.Visible = true
+	refreshDebugUI()
+end)
+debugClose.Activated:Connect(function()
+	debugPanel.Visible = false
+	refreshDebugUI()
+end)
+RPGFolder:GetAttributeChangedSignal("DebugEnabled"):Connect(refreshDebugUI)
+battle:GetPropertyChangedSignal("Visible"):Connect(refreshDebugUI)
+debugPanel:GetPropertyChangedSignal("Visible"):Connect(refreshDebugUI)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshDebugUI)
+refreshDebugUI()
 
 ---------------------------------------------------------------- 戦闘の演出
 local enemyMaxHP = 1
@@ -709,6 +804,8 @@ end
 
 local function playEnding(stats)
 	local E = Config.Ending
+	-- サーバーがエンディングを取り消したら（デバッグでフェーズを切り替えたときなど）、途中でやめて元の画面に戻す
+	if not player:GetAttribute("InEnding") then return end
 	-- 小さい画面では文字を小さくする（元の画面を隠す前に大きさを測る）
 	local small = gui.AbsoluteSize.Y < 500
 	-- 元の画面とタッチ操作を隠す
@@ -727,6 +824,22 @@ local function playEnding(stats)
 	make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, small and 4 or 10), SortOrder = Enum.SortOrder.LayoutOrder }, body)
 
+	local function abort()
+		gui.Enabled = true
+		setChatVisible(true)
+		GuiService.TouchControlsEnabled = true
+		eg:Destroy()
+	end
+	-- t 秒待つ。途中でエンディングが取り消されたら true を返す
+	local function waitOrCancel(t)
+		local t0 = os.clock()
+		while os.clock() - t0 < t do
+			if not player:GetAttribute("InEnding") then return true end
+			task.wait(0.1)
+		end
+		return false
+	end
+
 	local order = 0
 	local function addLine(textValue, size, color)
 		order += 1
@@ -739,19 +852,19 @@ local function playEnding(stats)
 	end
 
 	TweenService:Create(bg, TweenInfo.new(E.FadeTime), { BackgroundTransparency = 0 }):Play()
-	task.wait(E.FadeTime + 0.5)
+	if waitOrCancel(E.FadeTime + 0.5) then return abort() end
 	for _, line in ipairs(E.Lines) do
 		addLine(line, lineSize)
-		task.wait(line == "" and E.LineInterval / 2 or E.LineInterval)
+		if waitOrCancel(line == "" and E.LineInterval / 2 or E.LineInterval) then return abort() end
 	end
-	task.wait(E.LineInterval / 2)
+	if waitOrCancel(E.LineInterval / 2) then return abort() end
 	addLine("", small and 2 or 10) -- 物語と記録のあいだを少しあける
 	addLine(("Lv %d　　たおした まもの %d ひき　　もちきん %d G"):format(stats.level or 0, stats.kills or 0, stats.gold or 0),
 		small and 16 or 22, Color3.fromRGB(255, 220, 120))
-	task.wait(E.LineInterval)
+	if waitOrCancel(E.LineInterval) then return abort() end
 	addLine("〜 おしまい 〜", small and 28 or 44)
 	addLine("Thank you for playing!", small and 16 or 22, Color3.fromRGB(190, 190, 220))
-	task.wait(E.LineInterval)
+	if waitOrCancel(E.LineInterval) then return abort() end
 
 	order += 1
 	local btn = make("TextButton", {
@@ -762,7 +875,12 @@ local function playEnding(stats)
 	make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
 	eg:SetAttribute("Ready", true) -- 検証用：ボタンまで出た
 
-	btn.Activated:Wait()
+	local clicked = false
+	btn.Activated:Connect(function() clicked = true end)
+	while not clicked do
+		if not player:GetAttribute("InEnding") then return abort() end
+		task.wait(0.1)
+	end
 	btn.Active = false
 	for _, d in ipairs(body:GetChildren()) do
 		if d:IsA("TextLabel") or d:IsA("TextButton") then
