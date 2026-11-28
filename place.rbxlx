@@ -1289,6 +1289,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
+local GuiService = game:GetService("GuiService")
 
 local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("RPG"):WaitForChild("Remotes")
@@ -1348,8 +1349,13 @@ local function bar(color, props, parent)
 	end
 end
 
+-- ウィンドウは画面の安全領域（ノッチなどを避けた範囲）に置くが、
+-- 戦闘の暗い背景は画面の端まで塗りたいので、安全領域の外にも描けるようにしておく
 local gui = make("ScreenGui", { Name = "RPG", ResetOnSpawn = false, IgnoreGuiInset = false,
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	ClipToDeviceSafeArea = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+
+-- 画面が小さい（スマホなど）ときは true。配置は下の「画面サイズに合わせた配置」で決める
+local compact = false
 
 ---------------------------------------------------------------- HUD（常時表示）
 -- 左上はチャット、右上はプレイヤー一覧が使うので、上部中央に置く
@@ -1404,9 +1410,10 @@ local function refreshQuest()
 	else
 		questText.Text = ("クエスト：%s　たっせい！\nむらおさに ほうこくしよう"):format(q.Title)
 	end
-	-- 戦闘画面が出ている間は隠す（battle は後で作るので、あれば見る）
+	-- 戦闘画面が出ている間と、小さい画面でお店を開いている間は隠す（どちらも後で作るので、あれば見る）
 	local battleFrame = gui:FindFirstChild("Battle")
-	questWin.Visible = not (battleFrame and battleFrame.Visible)
+	local shopFrame = gui:FindFirstChild("Shop")
+	questWin.Visible = not (battleFrame and battleFrame.Visible) and not (compact and shopFrame and shopFrame.Visible)
 end
 for _, n in ipairs({ "QuestIndex", "QuestState", "QuestCount" }) do
 	player:GetAttributeChangedSignal(n):Connect(refreshQuest)
@@ -1414,24 +1421,27 @@ end
 refreshQuest()
 
 ---------------------------------------------------------------- バトル画面
-local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 0.45, Visible = false, ZIndex = 5 }, gui)
+local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+	Visible = false, ZIndex = 5 }, gui)
+-- 暗い背景（安全領域の外まではみ出させて、画面全体を覆う）
+make("Frame", { Name = "Dim", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
+	BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0 }, battle)
 
 -- 敵の名前とHP（左上。戦闘中はチャット欄を隠すので空いている。上部中央は HUD が使う）
-local enemyWin = window({ Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
+local enemyWin = window({ Name = "EnemyWin", Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
 local enemyName = text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
 local setEnemyHP = bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
 
 battle:GetPropertyChangedSignal("Visible"):Connect(refreshQuest)
 
 -- メッセージウィンドウ（下部左）
-local msgWin = window({ Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
+local msgWin = window({ Name = "Message", Size = UDim2.new(1, -300, 0, 210), Position = UDim2.new(0, 16, 1, -226) }, battle)
 local msgText = text({ Size = UDim2.fromScale(1, 1), TextYAlignment = Enum.TextYAlignment.Top,
 	TextWrapped = true, TextSize = 24, LineHeight = 1.15, Text = "" }, msgWin)
 
 -- コマンドウィンドウ（下部右）
-local cmdWin = window({ Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
-make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cmdWin)
+local cmdWin = window({ Name = "Commands", Size = UDim2.fromOffset(260, 210), Position = UDim2.new(1, -276, 1, -226) }, battle)
+local cmdList = make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, cmdWin)
 
 -- 戦闘中はチャット欄を隠す（戦闘が終われば戻す）
 local function setChatVisible(visible)
@@ -1501,9 +1511,9 @@ local function showNotice(msg)
 	noticeSeq += 1
 	local my = noticeSeq
 	noticeLabel.Text = msg
-	-- 道具屋の画面が開いているときは、その上に出す
+	-- 道具屋の画面が開いているときは、その上に出す（小さい画面では入りきらないので、お店に重ねる）
 	local shop = gui:FindFirstChild("Shop")
-	local above = shop and shop.Visible and (shop.AbsoluteSize.Y + 24) or 16
+	local above = (not compact and shop and shop.Visible) and (shop.AbsoluteSize.Y + 24) or (compact and 8 or 16)
 	noticeWin.Position = UDim2.new(0.5, 0, 1, -above)
 	noticeWin.Visible = true
 	-- 長い文ほど長く表示する
@@ -1572,11 +1582,85 @@ task.spawn(function()
 	end
 end)
 
+---------------------------------------------------------------- 画面サイズに合わせた配置
+-- 通常配置: PC・タブレット向け（ウィンドウは元の大きさ）
+-- コンパクト配置: 高さ 560 未満または幅 1000 未満の画面（スマホ・小さいウィンドウ）
+--   HUD・クエスト・敵・お知らせ・お店を縮小し、戦闘コマンドは指で押せる大きさのまま2列に並べる
+local MARGIN = 8
+local CMD_W = 320
+local CMD_ROW_H = 44
+local CMD_H = 16 + CMD_ROW_H * 3 + 4 * 2 -- 上下の余白 + 3行 + 行間
+local cmdGrid = make("UIGridLayout", {
+	CellSize = UDim2.new(0.5, -3, 0, CMD_ROW_H), CellPadding = UDim2.fromOffset(6, 4),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, nil)
+
+local scales = {}
+for _, w in ipairs({ hud, questWin, enemyWin, noticeWin, shopWin }) do
+	scales[w] = make("UIScale", { Scale = 1 }, w)
+end
+
+-- 小さい画面でお店を開いている間は HUD も隠す（もちきんはお店の見出しに出ている）
+local function refreshFieldWindows()
+	hud.Visible = not (compact and shopWin.Visible)
+	refreshQuest()
+end
+shopWin:GetPropertyChangedSignal("Visible"):Connect(refreshFieldWindows)
+
+local function applyLayout()
+	local size = gui.AbsoluteSize
+	if size.X <= 0 or size.Y <= 0 then return end
+	compact = size.Y < 560 or size.X < 1000
+	if compact then
+		-- 縮小率: 戦闘中に HUD（高さ144）がコマンド欄の上に収まり、幅も足りる範囲でなるべく大きく
+		local s = math.clamp(math.min((size.Y - CMD_H - MARGIN * 3) / 144, size.X / 1100), 0.5, 0.8)
+		scales[hud].Scale = s
+		hud.Position = UDim2.new(0.5, 0, 0, MARGIN)
+		scales[questWin].Scale = s
+		questWin.Position = UDim2.new(0.5, 0, 0, MARGIN + 144 * s + 4)
+		scales[enemyWin].Scale = s
+		enemyWin.Position = UDim2.fromOffset(MARGIN, MARGIN)
+		scales[noticeWin].Scale = 0.8
+		scales[shopWin].Scale = math.min(0.8, (size.Y - MARGIN * 2) / 300)
+		shopWin.Position = UDim2.new(0.5, 0, 1, -MARGIN)
+		cmdList.Parent = nil
+		cmdGrid.Parent = cmdWin
+		cmdWin.Size = UDim2.fromOffset(CMD_W, CMD_H)
+		cmdWin.Position = UDim2.new(1, -MARGIN - CMD_W, 1, -MARGIN - CMD_H)
+		msgWin.Size = UDim2.new(1, -(MARGIN * 3 + CMD_W), 0, CMD_H)
+		msgWin.Position = UDim2.new(0, MARGIN, 1, -MARGIN - CMD_H)
+		msgText.TextSize = 18
+		for _, b in ipairs(buttons) do b.TextSize = 20 end
+	else
+		for _, sc in pairs(scales) do sc.Scale = 1 end
+		hud.Position = UDim2.new(0.5, 0, 0, 16)
+		questWin.Position = UDim2.new(0.5, 0, 0, 168)
+		enemyWin.Position = UDim2.fromOffset(16, 16)
+		shopWin.Position = UDim2.new(0.5, 0, 1, -16)
+		cmdGrid.Parent = nil
+		cmdList.Parent = cmdWin
+		-- コマンドは縦1列。タブレットでも押しやすいよう1行 40px
+		cmdWin.Size = UDim2.fromOffset(260, 236)
+		cmdWin.Position = UDim2.new(1, -276, 1, -252)
+		msgWin.Size = UDim2.new(1, -300, 0, 236)
+		msgWin.Position = UDim2.new(0, 16, 1, -252)
+		msgText.TextSize = 24
+		for _, b in ipairs(buttons) do
+			b.TextSize = 24
+			b.Size = UDim2.new(1, 0, 0, 40)
+		end
+	end
+	refreshFieldWindows()
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
+applyLayout()
+
 ---------------------------------------------------------------- 戦闘の演出
 local enemyMaxHP = 1
 local enemyStroke = enemyWin:FindFirstChildOfClass("UIStroke")
 -- 画面全体を一瞬染める板（戦闘画面のいちばん上）
-local flashPanel = make("Frame", { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+local flashPanel = make("Frame", { Name = "Flash", Size = UDim2.new(1, 600, 1, 600), Position = UDim2.fromOffset(-300, -300),
+	BackgroundTransparency = 1,
 	BorderSizePixel = 0, ZIndex = 50 }, battle)
 
 local function flash(color, alpha, duration)
@@ -1725,6 +1809,7 @@ BattleStart.OnClientEvent:Connect(function(info)
 		setCommandsEnabled(false)
 		battle.Visible = true
 		setChatVisible(false)
+		GuiService.TouchControlsEnabled = false -- スティックやジャンプボタンがコマンドに重ならないように
 		pushLines({ info.boss and (info.name .. "が たちはだかった！") or (info.name .. "が あらわれた！") })
 		setCommandsEnabled(true)
 	end)
@@ -1744,6 +1829,7 @@ BattleEnd.OnClientEvent:Connect(function(data)
 		task.wait(0.8)
 		battle.Visible = false
 		setChatVisible(true)
+		GuiService.TouchControlsEnabled = true
 		setCommandsEnabled(false)
 	end)
 end)
@@ -1796,7 +1882,7 @@ end)
 			<token name="ClipsDescendantsSupportsRotation">0</token>
 			<bool name="ResetPlayerGuiOnSpawn">true</bool>
 			<token name="RtlTextSupport">0</token>
-			<token name="ScreenOrientation">4</token>
+			<token name="ScreenOrientation">2</token>
 			<bool name="ShowDevelopmentGui">true</bool>
 			<Ref name="StudioDefaultStyleSheet">null</Ref>
 			<Ref name="StudioInsertWidgetLayerCollectorAutoLinkStyleSheet">null</Ref>

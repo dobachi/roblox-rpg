@@ -57,6 +57,11 @@
           "$path": "src/client/RPGClient.client.luau"
         }
       }
+    },
+    "StarterGui": {
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
     }
   }
 }
