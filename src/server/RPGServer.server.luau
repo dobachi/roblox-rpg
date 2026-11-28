@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RPG = ReplicatedStorage:WaitForChild("RPG")
 local Config = require(RPG:WaitForChild("Config"))
+local SaveService = require(script.Parent:WaitForChild("SaveService"))
 local Remotes = RPG:WaitForChild("Remotes")
 local BattleStart = Remotes:WaitForChild("BattleStart")
 local BattleCommand = Remotes:WaitForChild("BattleCommand")
@@ -70,6 +71,80 @@ local function setGold(player, amount)
 	player:SetAttribute("Gold", amount)
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then ls.G.Value = amount end
+end
+
+local itemsById = {}
+for _, item in ipairs(Config.ShopItems) do
+	itemsById[item.Id] = item
+end
+
+---------------------------------------------------------------- セーブ・ロード
+local questStates = { none = true, active = true, ready = true }
+
+-- 保存データをプレイヤーに反映する。おかしな値は無視するか範囲内に収める
+local function applySaveData(player, data)
+	if typeof(data) ~= "table" then return end
+	local function num(v, lo, hi)
+		if typeof(v) ~= "number" or v ~= v then return nil end
+		return math.clamp(math.floor(v), lo, hi)
+	end
+	local level = num(data.Level, 1, 999) or 1
+	player:SetAttribute("Level", level)
+	player:SetAttribute("Exp", num(data.Exp, 0, Config.ExpToNext(level) - 1) or 0)
+	player:SetAttribute("NextExp", Config.ExpToNext(level))
+	-- ステータスはレベルから計算しなおす（保存しない）
+	for stat, base in pairs(Config.Base) do
+		player:SetAttribute(stat, base + (Config.Growth[stat] or 0) * (level - 1))
+	end
+	player:SetAttribute("HP", player:GetAttribute("MaxHP"))
+	player:SetAttribute("MP", player:GetAttribute("MaxMP"))
+	setGold(player, num(data.Gold, 0, 1e9) or 0)
+	player:SetAttribute("Herbs", num(data.Herbs, 0, Config.MaxHerbs) or 0)
+	-- 装備はIdから攻撃力・防御力を復元する
+	local weapon = itemsById[data.Weapon]
+	if weapon and weapon.Kind == "weapon" then
+		player:SetAttribute("Weapon", weapon.Id)
+		player:SetAttribute("EquipAtk", weapon.Atk)
+	end
+	local shield = itemsById[data.Shield]
+	if shield and shield.Kind == "shield" then
+		player:SetAttribute("Shield", shield.Id)
+		player:SetAttribute("EquipDef", shield.Def)
+	end
+	local qi = num(data.QuestIndex, 1, #Config.Quests + 1) or 1
+	player:SetAttribute("QuestIndex", qi)
+	local qs = questStates[data.QuestState] and data.QuestState or "none"
+	if qi > #Config.Quests then qs = "none" end
+	player:SetAttribute("QuestState", qs)
+	local q = Config.Quests[qi]
+	player:SetAttribute("QuestCount", q and (num(data.QuestCount, 0, q.Count) or 0) or 0)
+	syncLeaderstats(player)
+end
+
+local function loadPlayer(player)
+	local ok, data = SaveService.Load(player.UserId)
+	if not player.Parent then return end
+	if not ok then
+		-- 読めなかったときは保存もしない（空のデータで上書きしないため）
+		warn(("[RPG] %s のデータを読めませんでした: %s"):format(player.Name, tostring(data)))
+		Notice:FireClient(player, "セーブデータを よみこめませんでした。\nこのまま あそぶと きろくは のこりません。")
+		return
+	end
+	if data then
+		applySaveData(player, data)
+	end
+	player:SetAttribute("DataLoaded", true)
+end
+
+local function savePlayer(player)
+	if not player:GetAttribute("DataLoaded") then return false end
+	local ok, err = SaveService.Save(player.UserId, SaveService.Snapshot(player))
+	if ok then
+		player:SetAttribute("LastSaved", os.time())
+	else
+		warn(("[RPG] %s のデータを保存できませんでした: %s"):format(player.Name, tostring(err)))
+	end
+	return ok
 end
 
 local function totalAtk(player)
@@ -363,11 +438,6 @@ local Village = workspace:WaitForChild("Village")
 local shopkeeper = Village:WaitForChild("Shopkeeper")
 local innkeeper = Village:WaitForChild("Innkeeper")
 
-local itemsById = {}
-for _, item in ipairs(Config.ShopItems) do
-	itemsById[item.Id] = item
-end
-
 local function isNear(player, npcModel)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -483,17 +553,19 @@ end
 elder.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(talkToElder)
 
 ---------------------------------------------------------------- 接続・切断・自然回復
-Players.PlayerAdded:Connect(function(player)
+local function onPlayerAdded(player)
 	setupPlayer(player)
+	task.spawn(loadPlayer, player)
 	player.CharacterAdded:Connect(function()
 		-- 戦闘中にリセットしたら戦闘は終了扱い
 		if battles[player] then
 			endBattle(player, "run", { "せんとうが 中断された。" })
 		end
 	end)
-end)
+end
+Players.PlayerAdded:Connect(onPlayerAdded)
 for _, p in ipairs(Players:GetPlayers()) do
-	if p:GetAttribute("Level") == nil then setupPlayer(p) end
+	if p:GetAttribute("Level") == nil then onPlayerAdded(p) end
 end
 
 Players.PlayerRemoving:Connect(function(player)
@@ -504,6 +576,33 @@ Players.PlayerRemoving:Connect(function(player)
 	battles[player] = nil
 	cooldown[player] = nil
 	noticeCooldown[player] = nil
+	savePlayer(player)
+end)
+
+-- 定期保存
+task.spawn(function()
+	while true do
+		task.wait(Config.AutoSaveInterval)
+		for _, p in ipairs(Players:GetPlayers()) do
+			task.spawn(savePlayer, p)
+		end
+	end
+end)
+
+-- サーバー終了時に全員分を保存する（終わるまで待つ）
+game:BindToClose(function()
+	local pending = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		pending += 1
+		task.spawn(function()
+			savePlayer(p)
+			pending -= 1
+		end)
+	end
+	local t = os.clock()
+	while pending > 0 and os.clock() - t < 25 do
+		task.wait(0.1)
+	end
 end)
 
 ---------------------------------------------------------------- テスト用フック（Studio のみ）
@@ -527,6 +626,18 @@ if game:GetService("RunService"):IsStudio() then
 			return bt and { hp = bt.hp, turn = bt.turn, charged = bt.charged, type = bt.type } or nil
 		elseif action == "setEnemyHP" then
 			if battles[player] then battles[player].hp = arg end
+		elseif action == "save" then
+			return savePlayer(player)
+		elseif action == "reload" then
+			-- 初期状態に戻してから読み込みなおす
+			local ls = player:FindFirstChild("leaderstats")
+			if ls then ls:Destroy() end
+			setupPlayer(player)
+			loadPlayer(player)
+		elseif action == "wipe" then
+			return SaveService.Wipe(player.UserId)
+		elseif action == "saveMode" then
+			return SaveService.Mode
 		end
 		return true
 	end

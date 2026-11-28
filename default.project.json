@@ -5,25 +5,48 @@
     "ReplicatedStorage": {
       "RPG": {
         "$className": "Folder",
-        "Config": { "$path": "src/shared/Config.luau" },
+        "Config": {
+          "$path": "src/shared/Config.luau"
+        },
         "Remotes": {
           "$className": "Folder",
-          "BattleStart": { "$className": "RemoteEvent" },
-          "BattleCommand": { "$className": "RemoteEvent" },
-          "BattleUpdate": { "$className": "RemoteEvent" },
-          "BattleEnd": { "$className": "RemoteEvent" },
-          "ShopOpen": { "$className": "RemoteEvent" },
-          "ShopBuy": { "$className": "RemoteEvent" },
-          "Notice": { "$className": "RemoteEvent" }
+          "BattleStart": {
+            "$className": "RemoteEvent"
+          },
+          "BattleCommand": {
+            "$className": "RemoteEvent"
+          },
+          "BattleUpdate": {
+            "$className": "RemoteEvent"
+          },
+          "BattleEnd": {
+            "$className": "RemoteEvent"
+          },
+          "ShopOpen": {
+            "$className": "RemoteEvent"
+          },
+          "ShopBuy": {
+            "$className": "RemoteEvent"
+          },
+          "Notice": {
+            "$className": "RemoteEvent"
+          }
         }
       }
     },
     "ServerScriptService": {
-      "RPGServer": { "$path": "src/server/RPGServer.server.luau" }
+      "RPGServer": {
+        "$path": "src/server/RPGServer.server.luau"
+      },
+      "SaveService": {
+        "$path": "src/server/SaveService.luau"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "RPGClient": { "$path": "src/client/RPGClient.client.luau" }
+        "RPGClient": {
+          "$path": "src/client/RPGClient.client.luau"
+        }
       }
     }
   }

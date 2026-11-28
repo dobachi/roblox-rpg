@@ -37,6 +37,7 @@ Config.HerbHeal = 20
 Config.MaxHerbs = 9
 Config.InnPrice = 10
 Config.ShopRange = 15   -- 店員からこの距離以内でないと買えない
+Config.AutoSaveInterval = 60 -- 自動保存の間隔（秒）
 
 -- クエスト（上から順に進む）。むらおさに話しかけて受注・報告する
 -- Target の敵を Count 体たおすと達成。報告すると報酬がもらえる
