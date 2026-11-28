@@ -35,6 +35,12 @@ function actions.fire(cmd)
 	return true
 end
 
+function actions.buy(itemId)
+	Remotes.ShopBuy:FireServer(itemId)
+	task.wait(0.3)
+	return true
+end
+
 function actions.endingDone()
 	Remotes.EndingDone:FireServer()
 	return true

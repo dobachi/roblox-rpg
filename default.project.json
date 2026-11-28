@@ -53,20 +53,14 @@
       }
     },
     "ServerScriptService": {
-      "RPGServer": {
-        "$path": "src/server/RPGServer.server.luau"
+      "Main": {
+        "$path": "src/server/Main.server.luau"
       },
-      "SaveService": {
-        "$path": "src/server/SaveService.luau"
+      "Services": {
+        "$path": "src/server/Services"
       },
       "Map": {
         "$path": "src/server/Map.luau"
-      },
-      "MapBuilder": {
-        "$path": "src/server/MapBuilder.server.luau"
-      },
-      "EnemyWander": {
-        "$path": "src/server/EnemyWander.server.luau"
       }
     },
     "StarterPlayer": {

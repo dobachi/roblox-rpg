@@ -242,5 +242,9 @@ R0-1〜R0-4 すべて PASS。
 - R3・R4 完了: 敵・アイテム・クエスト・文章・デバッグ用フェーズを `src/shared/Data/` に、能力値・ダメージ計算・セーブデータの補正を `src/shared/Lib/`（純粋な関数）に移した。
   単体テスト 19 本・シナリオ検証 117 項目がすべて PASS。Selene が、うろつきの処理で敵データの変数が別の変数に隠されて使われない誤りを見つけた（移す途中で入れた誤りで、実行前に直した）
 
+- R1 完了: サーバーを部品（`src/server/Services/`）に分けた。Script は `Main.server.luau` の1つだけで、`Services.start()` が World → SaveService → PlayerData → Enemies → Battle → Quests → Story → Town → Debug → TestHook の順に読み込んで起動する。
+  旧 MapBuilder・EnemyWander の Script も部品（World・Enemies）に取り込んだ。単体テスト 19 本・シナリオ検証 117 項目 PASS。
+  分ける途中で、道具屋と宿屋に検証が無いことに気づき、`Town` の検証（10 項目）を足した
+
 ### 段階 B：イベントの仕組み（RPG ツクール方式。ゴールは段階 R の後に詳しく決める）
 ### 段階 S：データベースと戦闘・世界（同上）

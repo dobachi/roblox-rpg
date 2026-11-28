@@ -1,0 +1,48 @@
+-- 道具屋と宿屋（タスク1の村）。お金が減って品物が増える・装備できる・二重に買えない・遠いと買えない・宿屋で全回復
+return function(H)
+	local p = H.player
+	H.reset()
+	p.Character:PivotTo(CFrame.new(-16, 4, 28)) -- 道具屋の前
+	task.wait(0.5)
+	p:SetAttribute("Gold", 100)
+	H.client("buy", "Herb")
+	H.check("V1 buy herb", p:GetAttribute("Herbs") == 1 and p:GetAttribute("Gold") == 92)
+	H.client("buy", "CopperSword")
+	H.check(
+		"V2 buy and equip weapon",
+		p:GetAttribute("Weapon") == "CopperSword" and p:GetAttribute("EquipAtk") == 4 and p:GetAttribute("Gold") == 62
+	)
+	H.client("buy", "CopperSword")
+	H.check("V3 cannot buy the same equipment twice", p:GetAttribute("Gold") == 62)
+	H.client("buy", "IronSword")
+	H.check(
+		"V4 cannot buy without enough gold",
+		p:GetAttribute("Weapon") == "CopperSword" and p:GetAttribute("Gold") == 62
+	)
+	H.client("buy", "Bogus")
+	H.check("V5 unknown item is ignored", p:GetAttribute("Gold") == 62)
+	p:SetAttribute("Herbs", 9)
+	H.client("buy", "Herb")
+	H.check("V6 herb limit", p:GetAttribute("Herbs") == 9 and p:GetAttribute("Gold") == 62)
+	p.Character:PivotTo(CFrame.new(0, 4, 0)) -- 店から離れる
+	task.wait(0.5)
+	p:SetAttribute("Herbs", 0)
+	H.client("buy", "Herb")
+	H.check("V7 too far from the shop", p:GetAttribute("Herbs") == 0 and p:GetAttribute("Gold") == 62)
+	-- 宿屋
+	p:SetAttribute("HP", 1)
+	p:SetAttribute("MP", 0)
+	H.hook("inn")
+	H.check(
+		"V8 inn heals fully for 10G",
+		p:GetAttribute("HP") == p:GetAttribute("MaxHP")
+			and p:GetAttribute("MP") == p:GetAttribute("MaxMP")
+			and p:GetAttribute("Gold") == 52
+	)
+	H.hook("inn")
+	H.check("V9 inn is free of charge when not tired", p:GetAttribute("Gold") == 52)
+	p:SetAttribute("HP", 1)
+	p:SetAttribute("Gold", 5)
+	H.hook("inn")
+	H.check("V10 inn refuses without enough gold", p:GetAttribute("HP") == 1 and p:GetAttribute("Gold") == 5)
+end
