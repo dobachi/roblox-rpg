@@ -2,30 +2,44 @@
 
 Roblox のターン制RPG（王道ファンタジー）。
 
+- フィールドで敵（スライム・ゴブリン）に触れるとコマンド式の戦闘になる
+- 村の「むらおさ」からクエストを受け、最後はボス「ゴブリンキング」に挑む
+- 村には道具屋と宿屋がある。レベル・お金・装備・クエストの進み具合は DataStore に保存する
+- スマホ（横向き）でも遊べる配置にしている
+
 ## 構成
+
+スクリプトもマップも `src/` のコードが正本。`place.rbxlx` には地面（Baseplate）とスポーン地点だけが入っている。
 
 | パス | Studio 上の場所 | 内容 |
 |---|---|---|
-| `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config` | 敵・ステータス・お店の数値設定 |
-| `src/server/RPGServer.server.luau` | `ServerScriptService.RPGServer` | 戦闘計算・経験値・お店・宿屋（サーバー側） |
-| `src/client/RPGClient.client.luau` | `StarterPlayer.StarterPlayerScripts.RPGClient` | HUD・戦闘画面・お店の画面 |
-| `default.project.json` | — | Rojo のマッピング（RemoteEvent もここで定義） |
-| `place.rbxlx` | — | マップ（地形・村・敵の配置）を含むプレイス本体 |
-
-スクリプトの正本は `src/`。マップ（Workspace）は `place.rbxlx` で管理する。
+| `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config` | 敵・ステータス・お店・クエスト・うろつきの数値設定 |
+| `src/server/RPGServer.server.luau` | `ServerScriptService.RPGServer` | 戦闘計算・経験値・お店・宿屋・クエスト・セーブの呼び出し（すべてサーバー側で判定） |
+| `src/server/SaveService.luau` | `ServerScriptService.SaveService` | DataStore の読み書き（使えないときはメモリに保存） |
+| `src/server/Map.luau` | `ServerScriptService.Map` | マップの配置データと組み立て（村・木・道・敵・ボスの間） |
+| `src/server/MapBuilder.server.luau` | `ServerScriptService.MapBuilder` | 起動時に `Map` でマップを作る |
+| `src/server/EnemyWander.server.luau` | `ServerScriptService.EnemyWander` | 雑魚敵のうろつき |
+| `src/client/RPGClient.client.luau` | `StarterPlayer.StarterPlayerScripts.RPGClient` | HUD・戦闘画面・お店・クエスト表示・戦闘の演出・画面サイズに合わせた配置 |
+| `default.project.json` | — | Rojo のマッピング（RemoteEvent と StarterGui の設定もここで定義） |
+| `place.rbxlx` | — | プレイス本体（地面・スポーン地点・ライティングなど） |
+| `tests/` | — | テストプレイ中に流す検証スクリプト（使い方は `tests/README.md`） |
+| `docs/PLAN.md` | — | 機能ごとのゴールと検証ループ、結果 |
 
 ## 開発の流れ
 
 1. Studio で `place.rbxlx` を開く
-2. WSL で `rojo serve` を起動
-3. Studio の Rojo プラグインで Connect
-4. `src/` のファイルを編集すると Studio に即反映される
-5. マップを変えたら Studio で保存（Ctrl+S）し、`place.rbxlx` もコミットする
+2. このディレクトリで `rojo serve` を起動する
+3. Studio の Rojo プラグインで Connect する
+4. `src/` のファイルを編集すると、約1秒で Studio に反映される
+5. テストプレイ（F5）で確かめる。Rojo は Edit 側にだけ同期するので、プレイ中に直したら止めてから始め直す
+
+- **数値を変える**（敵の強さ・値段・経験値など）: `src/shared/Config.luau`
+- **マップを変える**（木・敵・建物の位置や数）: `src/server/Map.luau` の配置データ。Studio 上で直接置いたものは保存されない
+- **新しいスクリプトを足す**: `src/` に置き、`default.project.json` にも対応を追加する
 
 ## Rojo
 
 [Rojo](https://github.com/rojo-rbx/rojo) は、ローカルのファイルを Roblox Studio に同期するツール。
-このリポジトリでは **スクリプトだけ** を Rojo で同期し、マップは `place.rbxlx` で管理する。
 
 ### 使っているバージョン
 
@@ -36,17 +50,19 @@ Roblox のターン制RPG（王道ファンタジー）。
 CLI は WSL に、プラグインは Windows 側の Studio に入れる。
 
 ```bash
+ROJO_VER=7.7.1
+mkdir -p ~/.local/bin /tmp/rojo-install && cd /tmp/rojo-install
+
 # CLI（WSL）
-cd /tmp
-gh release download v7.7.1 --repo rojo-rbx/rojo -p 'rojo-7.7.1-linux-x86_64.zip' --clobber
-unzip -o rojo-7.7.1-linux-x86_64.zip rojo
+curl -fLO "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VER}/rojo-${ROJO_VER}-linux-x86_64.zip"
+unzip -o "rojo-${ROJO_VER}-linux-x86_64.zip" rojo
 install -m 755 rojo ~/.local/bin/rojo
 rojo --version   # Rojo 7.7.1
 
-# Studio プラグイン（Windows の Plugins フォルダに置く）
-gh release download v7.7.1 --repo rojo-rbx/rojo -p 'Rojo.rbxm' --clobber
-mkdir -p "/mnt/c/Users/<Windowsユーザー名>/AppData/Local/Roblox/Plugins"
-cp Rojo.rbxm "/mnt/c/Users/<Windowsユーザー名>/AppData/Local/Roblox/Plugins/"
+# プラグイン（Windows の %LOCALAPPDATA%\Roblox\Plugins に置く）
+curl -fLO "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VER}/Rojo.rbxm"
+PLUGINS="$(wslpath "$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')")/Roblox/Plugins"
+mkdir -p "$PLUGINS" && cp Rojo.rbxm "$PLUGINS/"
 ```
 
 プラグインを置いたら Studio を再起動する。ツールバーに **Rojo** タブが出ればOK。
@@ -65,15 +81,22 @@ WSL2 の localhost 転送により、Windows 側の Studio から WSL の `rojo 
 | ファイル / 定義 | Studio 上の場所 |
 |---|---|
 | `src/shared/Config.luau` | `ReplicatedStorage.RPG.Config`（ModuleScript） |
-| `src/server/RPGServer.server.luau` | `ServerScriptService.RPGServer`（Script） |
-| `src/client/RPGClient.client.luau` | `StarterPlayer.StarterPlayerScripts.RPGClient`（LocalScript） |
 | RemoteEvent 7個（JSON 内で定義） | `ReplicatedStorage.RPG.Remotes` |
+| `src/server/*.server.luau` | `ServerScriptService` の Script |
+| `src/server/SaveService.luau` / `Map.luau` | `ServerScriptService` の ModuleScript |
+| `src/client/RPGClient.client.luau` | `StarterPlayer.StarterPlayerScripts.RPGClient`（LocalScript） |
+| `ScreenOrientation = LandscapeSensor`（JSON 内で定義） | `StarterGui`（画面を横向きに固定） |
 
-- ファイル名の `.server.luau` / `.client.luau` で Script / LocalScript が決まる
-- Workspace（敵・村・木など）は同期対象外。Studio で編集して保存する
+- ファイル名の `.server.luau` / `.client.luau` で Script / LocalScript が決まる。どちらでもなければ ModuleScript
+- Workspace のマップは同期対象外。起動時に `MapBuilder` がコードから作る
 
 ### 注意
 
 - **接続中は Studio 上でスクリプトを直接編集しない**。`src/` が正本で、同期で上書きされる
-- 新しいスクリプトを追加したら、`default.project.json` にも対応を追加する（`src/` 直下に置くだけでは同期されない）
+- **`default.project.json` に新しいサービスや、サービスのプロパティを足したときは、Rojo を接続し直す**。接続したままだと反映されないことがある
 - 設定の確認は `rojo build -o /tmp/check.rbxlx` でできる（エラーが出なければマッピングは正しい）
+
+## セーブ（DataStore）
+
+ゲームを Roblox に公開し、Studio の Game Settings → Security →「Enable Studio Access to API Services」をオンにすると DataStore に保存する。
+公開していないときはメモリに保存する（サーバーを止めると消える）。出力に `[SaveService] DataStore が使えないため…` と出るのはこのため。
