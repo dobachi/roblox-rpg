@@ -9,6 +9,7 @@ return {
 		"BattleMenu",
 		"FieldMenu",
 		"StatesTest",
+		"AreasTest",
 		"VillageEvents",
 		"DebugPhases",
 		"QuestBoss",

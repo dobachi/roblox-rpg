@@ -25,6 +25,7 @@ CommonEvents.Inn = {
 						Then = {
 							{ Text = "おやすみなさい……" },
 							{ Heal = true },
+							{ SetRespawn = "Village.Inn" }, -- 全滅したら宿屋の前に戻る
 							{ Text = "HP と MP が全回復した！", Speaker = "" },
 						},
 						Else = { { Text = "お金が足りないようですね。" } },

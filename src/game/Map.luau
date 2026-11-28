@@ -42,80 +42,10 @@ local C = {
 	GoblinSkin = Color3.fromRGB(110, 150, 60),
 }
 
----------------------------------------------------------------- 部品づくりの道具
-local function part(parent, name, props)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	for k, v in pairs(props) do
-		p[k] = v
-	end
-	p.Parent = parent
-	return p
-end
-
-local function new(class, props, parent)
-	local o = Instance.new(class)
-	for k, v in pairs(props) do
-		o[k] = v
-	end
-	o.Parent = parent
-	return o
-end
-
--- 頭の上に出る名札。
--- 敵の名札は大きさをスタッド単位にして、遠いほど小さく見えるようにする。
--- また建物や木の後ろでは隠れるようにする（AlwaysOnTop にすると、遠くの敵の名前が画面に重なって見える）
-local function nameTag(adornee, label, opts)
-	local bb = new("BillboardGui", {
-		Size = opts.size or UDim2.fromScale(6, 1.5),
-		StudsOffset = Vector3.new(0, opts.offset or 3.5, 0),
-		MaxDistance = opts.maxDistance or 60,
-		AlwaysOnTop = opts.onTop == true,
-		LightInfluence = 0,
-	}, adornee)
-	local t = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.SourceSansBold,
-		Text = label,
-		TextColor3 = opts.color or Color3.new(1, 1, 1),
-	}, bb)
-	if opts.plate then
-		-- NPC 用：黒い札に文字
-		t.BackgroundColor3 = Color3.fromRGB(15, 15, 35)
-		t.BackgroundTransparency = 0.25
-		t.TextSize = 20
-		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
-	else
-		-- 敵用：縁取りの白文字
-		t.BackgroundTransparency = 1
-		t.TextScaled = true
-		t.TextStrokeTransparency = 0
-	end
-	return bb
-end
-
--- 板に文字を貼る（看板）
-local function signText(board, face, text, color, sizing)
-	local sg = new("SurfaceGui", {
-		Face = face,
-		PixelsPerStud = 50,
-		LightInfluence = 0,
-		SizingMode = sizing or Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		CanvasSize = Vector2.new(800, 600),
-	}, board)
-	local t = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.SourceSansBold,
-		Text = text,
-		TextColor3 = color,
-		TextScaled = true,
-	}, sg)
-	return t
-end
+---------------------------------------------------------------- 部品づくりの道具（基本部品の MapKit）
+local MapKit =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("RPG"):WaitForChild("Lib"):WaitForChild("MapKit"))
+local part, new, nameTag, signText = MapKit.part, MapKit.new, MapKit.nameTag, MapKit.signText
 
 ---------------------------------------------------------------- 自然（木・道・看板）
 local function tree(parent, x, z, trunkLen, leafSize, leafY)
@@ -226,39 +156,9 @@ local function house(parent, name, cx, label, wallColor, roofColor)
 	return m
 end
 
--- 話しかけられる村人。pos は足元の中心。Torso に名札と ProximityPrompt（名前は "Prompt"）
+-- 話しかけられる村人（MapKit.npc）。シャツの色だけ変え、肌とズボンはこのゲームの色
 local function npc(parent, name, pos, role, label, actionText, shirt)
-	local m = Instance.new("Model")
-	m.Name = name
-	m:SetAttribute("Role", role)
-	local function at(dx, dy)
-		return Vector3.new(pos.X + dx, pos.Y + dy, pos.Z)
-	end
-	local torso = part(m, "Torso", { Size = Vector3.new(2, 2, 1), Position = at(0, 3.4), Color = shirt })
-	part(m, "Head", { Size = Vector3.new(1.2, 1.2, 1.2), Position = at(0, 5), Color = C.Skin })
-	part(m, "LegL", { Size = Vector3.new(0.9, 2, 1), Position = at(-0.5, 1.4), Color = C.Pants })
-	part(m, "LegR", { Size = Vector3.new(0.9, 2, 1), Position = at(0.5, 1.4), Color = C.Pants })
-	part(m, "ArmL", { Size = Vector3.new(0.8, 2, 1), Position = at(-1.4, 3.4), Color = C.Skin })
-	part(m, "ArmR", { Size = Vector3.new(0.8, 2, 1), Position = at(1.4, 3.4), Color = C.Skin })
-	nameTag(torso, label, {
-		size = UDim2.fromOffset(110, 30),
-		offset = 3.4,
-		maxDistance = 60,
-		onTop = false,
-		color = Color3.fromRGB(255, 235, 150),
-		plate = true,
-	})
-	new("ProximityPrompt", {
-		Name = "Prompt",
-		ActionText = actionText,
-		ObjectText = label,
-		MaxActivationDistance = 12,
-		HoldDuration = 0,
-		RequiresLineOfSight = false,
-	}, torso)
-	m.PrimaryPart = torso
-	m.Parent = parent
-	return m
+	return MapKit.npc(parent, name, pos, role, label, actionText, { Shirt = shirt, Skin = C.Skin, Pants = C.Pants })
 end
 
 local function lamp(parent, x, z)
