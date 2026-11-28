@@ -15,8 +15,14 @@ local Notice = Remotes:WaitForChild("Notice")
 
 local EnemiesFolder = workspace:WaitForChild("Enemies")
 
-local battles = {}   -- [player] = { enemy = Model, def = table, hp = number, busy = bool }
+local battles = {}   -- [player] = { enemy = Model, type = string, def = table, hp = number, busy = bool, turn = number, charged = bool }
 local cooldown = {}  -- [player] = os.clock() まではエンカウントしない
+local noticeCooldown = {} -- [player] = os.clock() まではボスの「ちかづけない」を出さない
+
+local questIndexById = {}
+for i, q in ipairs(Config.Quests) do
+	questIndexById[q.Id] = i
+end
 
 ---------------------------------------------------------------- プレイヤーのステータス
 local function syncLeaderstats(player)
@@ -44,6 +50,9 @@ local function setupPlayer(player)
 	player:SetAttribute("Shield", "")
 	player:SetAttribute("EquipAtk", 0)
 	player:SetAttribute("EquipDef", 0)
+	player:SetAttribute("QuestIndex", 1)      -- いま取り組んでいるクエスト（#Quests+1 なら全部完了）
+	player:SetAttribute("QuestState", "none") -- none: 未受注 / active: 進行中 / ready: 報告待ち
+	player:SetAttribute("QuestCount", 0)
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -107,10 +116,10 @@ local function setEnemyVisible(enemy, visible)
 	end
 end
 
-local function defeatEnemy(enemy)
+local function defeatEnemy(enemy, def)
 	enemy:SetAttribute("Defeated", true)
 	setEnemyVisible(enemy, false)
-	task.delay(Config.RespawnTime, function()
+	task.delay(def.RespawnTime or Config.RespawnTime, function()
 		if enemy.Parent then
 			setEnemyVisible(enemy, true)
 			enemy:SetAttribute("Defeated", false)
@@ -137,7 +146,7 @@ local function endBattle(player, result, log)
 	setFrozen(player, false)
 
 	if result == "win" then
-		defeatEnemy(bt.enemy)
+		defeatEnemy(bt.enemy, bt.def)
 	else
 		bt.enemy:SetAttribute("Busy", false)
 	end
@@ -163,19 +172,35 @@ local function endBattle(player, result, log)
 	end
 end
 
+-- そのクエストを受注済み（または完了済み）か
+local function questUnlocked(player, questId)
+	local idx = questIndexById[questId]
+	if not idx then return true end
+	local cur = player:GetAttribute("QuestIndex")
+	return cur > idx or (cur == idx and player:GetAttribute("QuestState") ~= "none")
+end
+
 local function startBattle(player, enemy)
-	local def = Config.Enemies[enemy:GetAttribute("EnemyType")]
+	local enemyType = enemy:GetAttribute("EnemyType")
+	local def = Config.Enemies[enemyType]
 	if not def then return end
+	if def.RequiresQuest and not questUnlocked(player, def.RequiresQuest) then
+		if (noticeCooldown[player] or 0) < os.clock() then
+			noticeCooldown[player] = os.clock() + 4
+			Notice:FireClient(player, "ただならぬ けはいを かんじる……\nいまは ちかづかない ほうが よさそうだ。")
+		end
+		return
+	end
 	enemy:SetAttribute("Busy", true)
 	player:SetAttribute("InBattle", true)
-	battles[player] = { enemy = enemy, def = def, hp = def.MaxHP, busy = false }
+	battles[player] = { enemy = enemy, type = enemyType, def = def, hp = def.MaxHP, busy = false, turn = 0, charged = false }
 	setFrozen(player, true)
 	BattleStart:FireClient(player, {
 		name = def.DisplayName,
 		hp = def.MaxHP,
 		maxHP = def.MaxHP,
-		fireCost = Config.FireCost,
-		herbHeal = Config.HerbHeal,
+		boss = def.Boss == true,
+		noRun = def.NoRun == true,
 	})
 end
 
@@ -259,6 +284,12 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 		defending = true
 		table.insert(log, ("%sは みを まもっている。"):format(name))
 	elseif cmd == "run" then
+		if def.NoRun then
+			-- ボスからは逃げられない（ターンは消費しない）
+			sendUpdate(player, bt, { "ボスからは にげられない！" })
+			bt.busy = false
+			return
+		end
 		if math.random() < Config.RunChance then
 			endBattle(player, "run", { ("%sは にげだした！"):format(name), "うまく にげきれた！" })
 			return
@@ -278,19 +309,43 @@ BattleCommand.OnServerEvent:Connect(function(player, cmd)
 			table.insert(log, ("%d ゴールドを てにいれた！"):format(def.Gold))
 		end
 		addExp(player, def.Exp, log)
+		-- クエストの進行
+		local q = Config.Quests[player:GetAttribute("QuestIndex")]
+		if q and player:GetAttribute("QuestState") == "active" and q.Target == bt.type then
+			local count = math.min(q.Count, player:GetAttribute("QuestCount") + 1)
+			player:SetAttribute("QuestCount", count)
+			if count >= q.Count then
+				player:SetAttribute("QuestState", "ready")
+				table.insert(log, ("クエスト「%s」たっせい！ むらおさに ほうこくしよう。"):format(q.Title))
+			end
+		end
 		sendUpdate(player, bt, {})
 		endBattle(player, "win", log)
 		return
 	end
 
 	-- 敵のターン
-	local dmg = roll(def.Atk - totalDef(player) / 2)
-	if defending then
-		dmg = math.max(1, math.floor(dmg / 2))
+	bt.turn += 1
+	local hp = player:GetAttribute("HP")
+	if def.ChargeEvery and not bt.charged and bt.turn % def.ChargeEvery == 0 then
+		-- ちからを ためる（このターンは攻撃しない）。次のターンに強攻撃
+		bt.charged = true
+		table.insert(log, ("%sは ちからを ためている……！"):format(def.DisplayName))
+	else
+		local power = 1
+		if bt.charged then
+			bt.charged = false
+			power = def.ChargePower or 2
+			table.insert(log, ("%sの つうこんの いちげき！"):format(def.DisplayName))
+		end
+		local dmg = roll(def.Atk * power - totalDef(player) / 2)
+		if defending then
+			dmg = math.max(1, math.floor(dmg / 2))
+		end
+		hp = math.max(0, hp - dmg)
+		player:SetAttribute("HP", hp)
+		table.insert(log, ("%sの こうげき！ %sは %dの ダメージを うけた！"):format(def.DisplayName, name, dmg))
 	end
-	local hp = math.max(0, player:GetAttribute("HP") - dmg)
-	player:SetAttribute("HP", hp)
-	table.insert(log, ("%sの こうげき！ %sは %dの ダメージを うけた！"):format(def.DisplayName, name, dmg))
 
 	if hp <= 0 then
 		table.insert(log, ("%sは ちからつきた……"):format(name))
@@ -388,6 +443,45 @@ innkeeper.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(function(player)
 	Notice:FireClient(player, "おやすみなさい……\nHPとMPが ぜんかいふくした！")
 end)
 
+---------------------------------------------------------------- むらおさ（クエスト）
+local elder = Village:WaitForChild("Elder")
+
+local function talkToElder(player)
+	if battles[player] then return end
+	local idx = player:GetAttribute("QuestIndex")
+	local q = Config.Quests[idx]
+	if not q then
+		Notice:FireClient(player, Config.QuestAllDone)
+		return
+	end
+	local state = player:GetAttribute("QuestState")
+	if state == "none" then
+		player:SetAttribute("QuestCount", 0)
+		player:SetAttribute("QuestState", "active")
+		Notice:FireClient(player, q.Offer .. ("\n\nクエスト「%s」を うけた！"):format(q.Title))
+	elseif state == "active" then
+		Notice:FireClient(player, q.Progress .. ("\n（%s　%d/%d）"):format(q.Title, player:GetAttribute("QuestCount"), q.Count))
+	elseif state == "ready" then
+		local msg = { q.Done }
+		if q.RewardGold > 0 then
+			setGold(player, player:GetAttribute("Gold") + q.RewardGold)
+			table.insert(msg, ("%d ゴールドを もらった！"):format(q.RewardGold))
+		end
+		if q.RewardExp > 0 then
+			table.insert(msg, ("けいけんちを %d もらった！"):format(q.RewardExp))
+			addExp(player, q.RewardExp, msg)
+		end
+		player:SetAttribute("QuestIndex", idx + 1)
+		player:SetAttribute("QuestState", "none")
+		player:SetAttribute("QuestCount", 0)
+		if Config.Quests[idx + 1] then
+			table.insert(msg, "（もういちど はなしかけてみよう）")
+		end
+		Notice:FireClient(player, table.concat(msg, "\n"))
+	end
+end
+elder.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(talkToElder)
+
 ---------------------------------------------------------------- 接続・切断・自然回復
 Players.PlayerAdded:Connect(function(player)
 	setupPlayer(player)
@@ -409,7 +503,35 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	battles[player] = nil
 	cooldown[player] = nil
+	noticeCooldown[player] = nil
 end)
+
+---------------------------------------------------------------- テスト用フック（Studio のみ）
+-- 検証スクリプトから ServerStorage.RPGTest:Invoke(action, player, ...) で呼ぶ
+if game:GetService("RunService"):IsStudio() then
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "RPGTest"
+	hook.OnInvoke = function(action, player, arg)
+		if action == "talk" then
+			talkToElder(player)
+		elseif action == "battle" then
+			local enemy = EnemiesFolder:FindFirstChild(arg)
+			if enemy and not battles[player] then
+				cooldown[player] = 0
+				enemy:SetAttribute("Busy", false)
+				enemy:SetAttribute("Defeated", false)
+				startBattle(player, enemy)
+			end
+		elseif action == "state" then
+			local bt = battles[player]
+			return bt and { hp = bt.hp, turn = bt.turn, charged = bt.charged, type = bt.type } or nil
+		elseif action == "setEnemyHP" then
+			if battles[player] then battles[player].hp = arg end
+		end
+		return true
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
 
 task.spawn(function()
 	while true do

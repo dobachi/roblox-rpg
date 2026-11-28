@@ -13,6 +13,7 @@ local BattleEnd = Remotes:WaitForChild("BattleEnd")
 local ShopOpen = Remotes:WaitForChild("ShopOpen")
 local ShopBuy = Remotes:WaitForChild("ShopBuy")
 local Notice = Remotes:WaitForChild("Notice")
+local Config = require(ReplicatedStorage.RPG:WaitForChild("Config"))
 
 local MESSAGE_DELAY = 0.9
 local FONT = Enum.Font.SourceSansBold
@@ -94,12 +95,42 @@ end
 player.AttributeChanged:Connect(refreshHUD)
 refreshHUD()
 
+---------------------------------------------------------------- クエスト表示（HUD の下）
+local questWin = window({ Name = "Quest", Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 168), ZIndex = 10, Visible = false }, gui)
+local questText = text({ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 18,
+	TextWrapped = true, Text = "" }, questWin)
+
+local function refreshQuest()
+	local idx = player:GetAttribute("QuestIndex")
+	if idx == nil then
+		questWin.Visible = false
+		return
+	end
+	local q = Config.Quests[idx]
+	local state = player:GetAttribute("QuestState")
+	if not q then
+		questText.Text = "クエスト：すべて クリア！"
+	elseif state == "none" then
+		questText.Text = "むらおさに はなしかけよう"
+	elseif state == "active" then
+		questText.Text = ("クエスト：%s　%d/%d"):format(q.Title, player:GetAttribute("QuestCount") or 0, q.Count)
+	else
+		questText.Text = ("クエスト：%s　たっせい！\nむらおさに ほうこくしよう"):format(q.Title)
+	end
+	questWin.Visible = not player:GetAttribute("InBattle")
+end
+for _, n in ipairs({ "QuestIndex", "QuestState", "QuestCount", "InBattle" }) do
+	player:GetAttributeChangedSignal(n):Connect(refreshQuest)
+end
+refreshQuest()
+
 ---------------------------------------------------------------- バトル画面
 local battle = make("Frame", { Name = "Battle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
 	BackgroundTransparency = 0.45, Visible = false, ZIndex = 5 }, gui)
 
--- 敵の名前とHP（上部中央）
-local enemyWin = window({ Size = UDim2.fromOffset(320, 76), Position = UDim2.new(0.5, -160, 0, 150) }, battle)
+-- 敵の名前とHP（左上。戦闘中はチャット欄を隠すので空いている。上部中央は HUD が使う）
+local enemyWin = window({ Size = UDim2.fromOffset(320, 76), Position = UDim2.fromOffset(16, 16) }, battle)
 local enemyName = text({ Size = UDim2.new(1, 0, 0, 30), TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center }, enemyWin)
 local setEnemyHP = bar(Color3.fromRGB(230, 70, 70), { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 38) }, enemyWin)
 
@@ -154,7 +185,7 @@ addCommand(1, "たたかう", "attack")
 local fireBtn = addCommand(2, "ファイア", "fire")
 local herbBtn = addCommand(3, "やくそう", "herb")
 addCommand(4, "ぼうぎょ", "defend")
-addCommand(5, "にげる", "run")
+local runBtn = addCommand(5, "にげる", "run")
 
 local function refreshHerbButton()
 	local label = ("やくそう ×%d"):format(player:GetAttribute("Herbs") or 0)
@@ -282,6 +313,8 @@ BattleStart.OnClientEvent:Connect(function(info)
 		lines = {}
 		msgText.Text = ""
 		enemyName.Text = info.name
+		enemyName.TextColor3 = info.boss and Color3.fromRGB(255, 120, 90) or WHITE
+		runBtn.TextColor3 = info.noRun and Color3.fromRGB(150, 150, 150) or WHITE
 		setEnemyHP(info.hp / info.maxHP)
 		fireBtn.Text = "  ファイア"
 		refreshHerbButton()
@@ -289,7 +322,7 @@ BattleStart.OnClientEvent:Connect(function(info)
 		setCommandsEnabled(false)
 		battle.Visible = true
 		setChatVisible(false)
-		pushLines({ info.name .. "が あらわれた！" })
+		pushLines({ info.boss and (info.name .. "が たちはだかった！") or (info.name .. "が あらわれた！") })
 		setCommandsEnabled(true)
 	end)
 end)

@@ -4,6 +4,13 @@ local Config = {}
 Config.Enemies = {
 	Slime = { DisplayName = "スライム", MaxHP = 12, Atk = 6, Def = 1, Exp = 5, Gold = 3 },
 	Goblin = { DisplayName = "ゴブリン", MaxHP = 28, Atk = 10, Def = 4, Exp = 14, Gold = 10 },
+	-- ボス。NoRun = にげられない / ChargeEvery = この間隔で「ためる」→次のターンに ChargePower 倍の攻撃
+	-- RequiresQuest = このクエストを受けるまで戦えない / RespawnTime = 個別の復活秒数
+	GoblinKing = {
+		DisplayName = "ゴブリンキング", MaxHP = 140, Atk = 15, Def = 6, Exp = 120, Gold = 150,
+		Boss = true, NoRun = true, ChargeEvery = 3, ChargePower = 2.2,
+		RequiresQuest = "KingHunt", RespawnTime = 60,
+	},
 }
 
 -- レベル1のステータス
@@ -30,6 +37,26 @@ Config.HerbHeal = 20
 Config.MaxHerbs = 9
 Config.InnPrice = 10
 Config.ShopRange = 15   -- 店員からこの距離以内でないと買えない
+
+-- クエスト（上から順に進む）。むらおさに話しかけて受注・報告する
+-- Target の敵を Count 体たおすと達成。報告すると報酬がもらえる
+Config.Quests = {
+	{
+		Id = "GoblinHunt", Title = "ゴブリンたいじ", Target = "Goblin", Count = 3,
+		RewardExp = 30, RewardGold = 50,
+		Offer = "むらおさ「みなみの そうげんに ゴブリンが ふえて こまっておる。\n3びき たいじ してきては くれんか？」",
+		Progress = "むらおさ「ゴブリンは みなみの そうげんに おる。たのんだぞ。」",
+		Done = "むらおさ「おお、ゴブリンを たいじ してくれたか！ これは おれいじゃ。」",
+	},
+	{
+		Id = "KingHunt", Title = "ゴブリンキングを たおせ", Target = "GoblinKing", Count = 1,
+		RewardExp = 0, RewardGold = 300,
+		Offer = "むらおさ「ゴブリンたちを たばねる ゴブリンキングが みちの さきの どうくつに おる。\nやつは ちからを ためて おそろしい いちげきを はなつ。ためたら みを まもるのじゃ。」",
+		Progress = "むらおさ「ゴブリンキングは みちを まっすぐ みなみに すすんだ さきじゃ。\nにげることは できんぞ。じゅんびを おこたるな。」",
+		Done = "むらおさ「なんと、ゴブリンキングを たおしたのか！ そなたこそ まことの ゆうしゃじゃ！」",
+	},
+}
+Config.QuestAllDone = "むらおさ「そなたの おかげで むらは へいわに なった。ありがとう。」"
 
 function Config.ExpToNext(level)
 	return math.floor(10 * level ^ 1.5)
