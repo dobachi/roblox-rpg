@@ -27,6 +27,9 @@ return function(t)
 			QuestCount = 1,
 			Kills = 12,
 			Cleared = true,
+			Flags = { BridgeFixed = true },
+			Vars = { Talks = 3 },
+			SelfFlags = { ["Chest1:A"] = true },
 		}
 		expect.deepEqual(SaveData.sanitize(data, ctx), data)
 	end)
@@ -45,6 +48,9 @@ return function(t)
 			QuestCount = 0,
 			Kills = 0,
 			Cleared = false,
+			Flags = {},
+			Vars = {},
+			SelfFlags = {},
 		})
 	end)
 
@@ -89,5 +95,39 @@ return function(t)
 	t.test("cleared is true only for the boolean true", function()
 		expect.equal(SaveData.sanitize({ Cleared = "yes" }, ctx).Cleared, false)
 		expect.equal(SaveData.sanitize({ Cleared = true }, ctx).Cleared, true)
+	end)
+
+	-- フラグは ON（true）のものだけ残し、名前が文字列でないものや長すぎるものは捨てる
+	t.test("cleans flags", function()
+		local long = string.rep("x", 65)
+		local d = SaveData.sanitize({ Flags = { A = true, B = false, C = "yes", [1] = true, [long] = true } }, ctx)
+		expect.deepEqual(d.Flags, { A = true })
+	end)
+
+	-- 変数は数だけ残し、整数にして ±10億に収める
+	t.test("cleans vars", function()
+		local d = SaveData.sanitize({ Vars = { A = 3.7, B = "x", C = 1e12, D = -1e12, E = 0 / 0 } }, ctx)
+		expect.deepEqual(d.Vars, { A = 3, C = 1e9, D = -1e9 })
+	end)
+
+	-- フラグや変数は 500 件まで（大量のデータで重くならないように）
+	t.test("limits the number of flags", function()
+		local many = {}
+		for i = 1, 600 do
+			many["F" .. i] = true
+		end
+		local count = 0
+		for _ in pairs(SaveData.sanitize({ Flags = many }, ctx).Flags) do
+			count += 1
+		end
+		expect.equal(count, 500)
+	end)
+
+	-- 表でないものが入っていたら空にする
+	t.test("non-table flags become empty", function()
+		local d = SaveData.sanitize({ Flags = "x", Vars = 5, SelfFlags = true }, ctx)
+		expect.deepEqual(d.Flags, {})
+		expect.deepEqual(d.Vars, {})
+		expect.deepEqual(d.SelfFlags, {})
 	end)
 end

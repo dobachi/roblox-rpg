@@ -42,6 +42,12 @@
           },
           "DebugAction": {
             "$className": "RemoteEvent"
+          },
+          "EventMessage": {
+            "$className": "RemoteEvent"
+          },
+          "EventReply": {
+            "$className": "RemoteEvent"
           }
         },
         "Data": {

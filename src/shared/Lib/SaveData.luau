@@ -15,6 +15,9 @@ export type Clean = {
 	QuestCount: number,
 	Kills: number,
 	Cleared: boolean,
+	Flags: { [string]: boolean }, -- シナリオのフラグ（ON のものだけ）
+	Vars: { [string]: number }, -- シナリオの変数
+	SelfFlags: { [string]: boolean }, -- イベントごとのセルフフラグ（キーは "イベントId:A"）
 }
 
 export type Context = {
@@ -25,6 +28,45 @@ export type Context = {
 }
 
 local QUEST_STATES = { none = true, active = true, ready = true }
+local MAX_KEY_LENGTH = 64 -- フラグ・変数の名前の長さの上限
+local MAX_ENTRIES = 500 -- フラグ・変数の数の上限
+
+-- 名前（キー）が使えるものか
+local function okKey(k: any): boolean
+	return typeof(k) == "string" and #k > 0 and #k <= MAX_KEY_LENGTH
+end
+
+-- ON/OFF の表を補正する（ON = true のものだけ残す）
+local function cleanFlags(t: any): { [string]: boolean }
+	local out = {}
+	if typeof(t) ~= "table" then
+		return out
+	end
+	local n = 0
+	for k, v in pairs(t) do
+		if okKey(k) and v == true and n < MAX_ENTRIES then
+			out[k] = true
+			n += 1
+		end
+	end
+	return out
+end
+
+-- 数の表を補正する（整数にし、±10億の範囲に収める）
+local function cleanVars(t: any): { [string]: number }
+	local out = {}
+	if typeof(t) ~= "table" then
+		return out
+	end
+	local n = 0
+	for k, v in pairs(t) do
+		if okKey(k) and typeof(v) == "number" and v == v and n < MAX_ENTRIES then
+			out[k] = math.clamp(math.floor(v), -1e9, 1e9)
+			n += 1
+		end
+	end
+	return out
+end
 
 local function num(v: any, lo: number, hi: number): number?
 	if typeof(v) ~= "number" or v ~= v then
@@ -58,6 +100,9 @@ function SaveData.sanitize(data: any, ctx: Context): Clean
 		QuestCount = quest and (num(data.QuestCount, 0, quest.Count) or 0) or 0,
 		Kills = num(data.Kills, 0, 1e9) or 0,
 		Cleared = data.Cleared == true,
+		Flags = cleanFlags(data.Flags),
+		Vars = cleanVars(data.Vars),
+		SelfFlags = cleanFlags(data.SelfFlags),
 	}
 end
 

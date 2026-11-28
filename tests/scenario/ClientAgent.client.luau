@@ -11,6 +11,72 @@ local gui = player:WaitForChild("PlayerGui"):WaitForChild("RPG")
 
 local actions = {}
 
+---------------------------------------------------------------- 会話窓の自動の送り
+-- オンの間、会話窓の文章を送り、選択肢は choices の順に選ぶ（無くなったら1番目）。見た文章を記録する
+local UI = require(player:WaitForChild("PlayerScripts"):WaitForChild("UI"))
+local autoDialog, autoChoices, dialogLog = true, {}, {}
+task.spawn(function()
+	local lastSeq = 0
+	while true do
+		task.wait(0.1)
+		local MW = UI.MessageWindow
+		if MW and MW.frame then
+			local st = MW.state()
+			if st.waiting and st.seq ~= lastSeq then
+				lastSeq = st.seq
+				table.insert(dialogLog, { kind = st.kind, speaker = st.speaker, text = st.text, choices = st.choices })
+			end
+			if autoDialog and st.waiting then
+				if st.kind == "choice" then
+					MW.reply(autoChoices[1] or 1)
+					if not MW.state().waiting or MW.state().seq ~= st.seq then
+						table.remove(autoChoices, 1)
+					end
+				else
+					MW.reply(nil)
+				end
+			end
+		end
+	end
+end)
+-- 自動の送りを切り替える。choices を渡すと、選択肢でその順に選ぶ
+function actions.dialogAuto(on, choices)
+	autoDialog = on
+	autoChoices = choices or {}
+	return true
+end
+function actions.dialogLogStart()
+	dialogLog = {}
+	return true
+end
+function actions.dialogLog()
+	return dialogLog
+end
+function actions.dialogState()
+	task.wait(0.3)
+	return UI.MessageWindow.state()
+end
+-- 会話窓を手で送る・選ぶ（自動がオフのとき）
+function actions.dialogReply(choice)
+	task.wait(0.3)
+	return UI.MessageWindow.reply(choice)
+end
+-- いまの会話の番号に、わざと違う返事を送る（サーバーが無視するか調べる）
+function actions.dialogForge(kind)
+	local st = UI.MessageWindow.state()
+	if kind == "wrongSeq" then
+		Remotes.EventReply:FireServer(st.seq + 1000, nil)
+	elseif kind == "badChoice" then
+		Remotes.EventReply:FireServer(st.seq, 99)
+	elseif kind == "fraction" then
+		Remotes.EventReply:FireServer(st.seq, 1.5)
+	elseif kind == "string" then
+		Remotes.EventReply:FireServer("x", "y")
+	end
+	task.wait(0.3)
+	return true
+end
+
 ---------------------------------------------------------------- 戦闘コマンドの自動送信
 -- サーバーが属性 TestCmd に入れたコマンドを、戦闘中 0.6 秒ごとに送る
 local driverOn = false
@@ -32,6 +98,15 @@ end
 
 function actions.fire(cmd)
 	Remotes.BattleCommand:FireServer(cmd)
+	return true
+end
+
+function actions.shopVisible()
+	task.wait(0.3)
+	return gui.Shop.Visible
+end
+function actions.closeShop()
+	UI.Shop.close()
 	return true
 end
 
@@ -137,7 +212,7 @@ function actions.layout(scene, phone)
 		)
 	end
 	local wins = {}
-	for _, n in ipairs({ "HUD", "HudBar", "Quest", "Notice", "Shop", "DebugButton", "DebugPanel" }) do
+	for _, n in ipairs({ "HUD", "HudBar", "Quest", "Notice", "Shop", "Talk", "DebugButton", "DebugPanel" }) do
 		local w = gui:FindFirstChild(n)
 		if w and w.Visible then
 			table.insert(wins, w)
@@ -183,6 +258,18 @@ function actions.layout(scene, phone)
 			end
 		end
 		check("M2 command button height >= 40", minH >= 40, tostring(minH))
+	end
+	local talk = gui:FindFirstChild("Talk")
+	if talk and talk.Visible then
+		local minH = math.huge
+		for _, b in ipairs(talk:GetDescendants()) do
+			if b:IsA("TextButton") and b.Name:find("^Choice") then
+				minH = math.min(minH, b.AbsoluteSize.Y)
+			end
+		end
+		if minH < math.huge then
+			check("M2 choice button height >= 40", minH >= 40, tostring(minH))
+		end
 	end
 	local bad = {}
 	for _, w in ipairs(wins) do

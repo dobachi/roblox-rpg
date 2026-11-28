@@ -4,7 +4,9 @@ return function(H)
 	local p = H.player
 	local R = game:GetService("ReplicatedStorage").RPG.Remotes
 	local Data = game:GetService("ReplicatedStorage").RPG.Data
-	local Quests, Items = require(Data.Quests), require(Data.Items)
+	local Items = require(Data.Items)
+	local LONG =
+		"ゴブリンたちを束ねるゴブリンキングが、\n道の先の古い祭壇におる。\nやつは力をためて恐ろしい一撃を放つ。\nためたら身を守るのじゃ。"
 	local phone = nil
 	local function run(scene)
 		local results, size = H.client("layout", scene, phone)
@@ -22,9 +24,27 @@ return function(H)
 	-- フィールド（長いお知らせを出す）
 	p.Character:PivotTo(CFrame.new(0, 4, 0))
 	task.wait(0.5)
-	R.Notice:FireClient(p, Quests[2].Offer .. "\n\nクエスト「ゴブリンキングを倒せ」を受けた！")
+	R.Notice:FireClient(p, LONG .. "\n\nクエスト「ゴブリンキングを倒せ」を受けた！")
 	task.wait(1.5)
 	run("field+notice")
+	-- 会話窓（長い文章と選択肢）
+	H.hook("registerEvent", {
+		id = "TestLayoutTalk",
+		def = {
+			Speaker = "村長",
+			Pages = { { Commands = { { Text = LONG }, { Choice = { "引き受ける", "やめておく" } } } } },
+		},
+	})
+	H.client("dialogAuto", false)
+	H.hook("startEvent", "TestLayoutTalk")
+	task.wait(0.5)
+	run("talk")
+	H.client("dialogReply", nil)
+	task.wait(0.5)
+	run("talk+choice")
+	H.client("dialogAuto", true)
+	task.wait(1)
+	H.hook("unregisterEvent", "TestLayoutTalk")
 	-- お店（お知らせも重ねる）
 	p.Character:PivotTo(CFrame.new(-16, 4, 28))
 	task.wait(0.5)

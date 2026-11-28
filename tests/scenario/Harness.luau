@@ -65,6 +65,9 @@ function Harness.new(suiteName)
 	function H.client(action, ...)
 		return bridge:InvokeClient(player, action, ...)
 	end
+	-- 会話窓は自動で送る（選択肢は1番目）。手で調べる検証は H.client("dialogAuto", false) にする
+	H.client("dialogAuto", true)
+
 	-- セーブデータを消して、はじめの状態に戻す
 	function H.reset()
 		H.hook("wipe")

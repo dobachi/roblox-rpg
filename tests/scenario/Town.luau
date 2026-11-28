@@ -45,4 +45,15 @@ return function(H)
 	p:SetAttribute("Gold", 5)
 	H.hook("inn")
 	H.check("V10 inn refuses without enough gold", p:GetAttribute("HP") == 1 and p:GetAttribute("Gold") == 5)
+	-- 「やめる」を選ぶと泊まらない
+	p:SetAttribute("Gold", 50)
+	H.client("dialogAuto", true, { 2 })
+	H.hook("inn")
+	H.check("V11 inn declined", p:GetAttribute("HP") == 1 and p:GetAttribute("Gold") == 50)
+	H.client("dialogAuto", true)
+	-- 道具屋に話しかけると、あいさつの後にお店が開く
+	H.client("closeShop")
+	H.hook("talk", "Shopkeeper")
+	H.check("V12 shop opens after greeting", H.client("shopVisible") == true)
+	H.client("closeShop")
 end

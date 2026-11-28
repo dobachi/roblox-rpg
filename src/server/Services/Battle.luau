@@ -142,7 +142,12 @@ end
 
 -- フィールドで敵に触れたとき。戦えない状態なら何もしない
 function Battle.tryStart(player, enemy)
-	if battles[player] or player:GetAttribute("InEnding") or player:GetAttribute("Downed") then
+	if
+		battles[player]
+		or player:GetAttribute("InEnding")
+		or player:GetAttribute("Downed")
+		or player:GetAttribute("InEvent")
+	then
 		return
 	end
 	if (cooldown[player] or 0) > os.clock() then

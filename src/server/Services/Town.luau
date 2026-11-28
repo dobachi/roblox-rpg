@@ -1,10 +1,10 @@
--- 村の施設の部品：道具屋と宿屋
+-- 村の施設の部品：道具屋（お店の画面と買い物）。話しかけたときの会話や宿屋はイベント（Data/Events）
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local S = require(script.Parent)
 local RPG = ReplicatedStorage:WaitForChild("RPG")
 local Config = require(RPG:WaitForChild("Config"))
-local Items = require(RPG:WaitForChild("Data"):WaitForChild("Items"))
+local Shops = require(RPG:WaitForChild("Data"):WaitForChild("Shops"))
 local Remotes = RPG:WaitForChild("Remotes")
 local ShopOpen = Remotes:WaitForChild("ShopOpen")
 local ShopBuy = Remotes:WaitForChild("ShopBuy")
@@ -19,12 +19,27 @@ local function isNear(player, npcModel)
 	return root ~= nil and (root.Position - npcModel:GetPivot().Position).Magnitude <= Config.ShopRange
 end
 
-local function shopList()
-	local list = {}
-	for _, item in ipairs(Items) do
-		table.insert(list, { Id = item.Id, Name = item.Name, Price = item.Price, Kind = item.Kind, Desc = item.Desc })
+-- お店の画面を開く（イベントの { OpenShop = "Id" } から呼ぶ）
+function Town.openShop(player, shopId)
+	local ids = Shops[shopId]
+	if not ids then
+		warn(("[Town] 知らないお店 %s"):format(tostring(shopId)))
+		return
 	end
-	return list
+	if S.Battle.isInBattle(player) then
+		return
+	end
+	local list = {}
+	for _, id in ipairs(ids) do
+		local item = S.PlayerData.itemsById[id]
+		if item then
+			table.insert(
+				list,
+				{ Id = item.Id, Name = item.Name, Price = item.Price, Kind = item.Kind, Desc = item.Desc }
+			)
+		end
+	end
+	ShopOpen:FireClient(player, list)
 end
 
 -- 買う。クライアントから来た Id は信用せず、ここで全部確かめる
@@ -73,42 +88,9 @@ local function onBuy(player, itemId)
 	end
 end
 
-function Town.useInn(player)
-	if S.Battle.isInBattle(player) then
-		return
-	end
-	if
-		player:GetAttribute("HP") >= player:GetAttribute("MaxHP")
-		and player:GetAttribute("MP") >= player:GetAttribute("MaxMP")
-	then
-		Notice:FireClient(player, "今は疲れていないようだ。")
-		return
-	end
-	local gold = player:GetAttribute("Gold")
-	if gold < Config.InnPrice then
-		Notice:FireClient(
-			player,
-			("一晩 %d ゴールドです。\nお金が足りないようですね。"):format(Config.InnPrice)
-		)
-		return
-	end
-	S.PlayerData.setGold(player, gold - Config.InnPrice)
-	player:SetAttribute("HP", player:GetAttribute("MaxHP"))
-	player:SetAttribute("MP", player:GetAttribute("MaxMP"))
-	Notice:FireClient(player, "おやすみなさい……\nHPとMPが全回復した！")
-end
-
 function Town.init()
-	local village = workspace:WaitForChild("Village")
-	shopkeeper = village:WaitForChild("Shopkeeper")
-	local innkeeper = village:WaitForChild("Innkeeper")
-	shopkeeper.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(function(player)
-		if not S.Battle.isInBattle(player) then
-			ShopOpen:FireClient(player, shopList())
-		end
-	end)
+	shopkeeper = workspace:WaitForChild("Village"):WaitForChild("Shopkeeper")
 	ShopBuy.OnServerEvent:Connect(onBuy)
-	innkeeper.PrimaryPart:WaitForChild("Prompt").Triggered:Connect(Town.useInn)
 end
 
 return Town

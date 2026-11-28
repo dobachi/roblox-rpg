@@ -4,7 +4,7 @@
 -- 結果は「n 項目中 FAIL m」と、FAIL の行の一覧（全行は出力ウィンドウ）
 local Harness = require(script.Parent.Harness)
 
-local ORDER = { "Save", "Town", "Wander", "BattleTiming", "Layout", "DebugPhases", "QuestBoss", "Ending" }
+local ORDER = { "Save", "Town", "Wander", "BattleTiming", "Layout", "DebugPhases", "QuestBoss", "Ending", "Events" }
 
 return function(names)
 	names = names or ORDER

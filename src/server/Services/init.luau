@@ -7,12 +7,14 @@ local Services = {}
 local ORDER = {
 	"World", -- マップを組み立てる
 	"SaveService",
+	"GameState", -- フラグ・変数・セルフフラグ
 	"PlayerData",
 	"Enemies",
 	"Battle",
 	"Quests",
 	"Story",
 	"Town",
+	"Events", -- イベント（会話など。村長・道具屋・宿屋・看板…）
 	"Debug",
 	"TestHook",
 }

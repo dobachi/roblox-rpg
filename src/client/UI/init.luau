@@ -11,6 +11,7 @@ local ORDER = {
 	"BattleScreen",
 	"Notice",
 	"Shop",
+	"MessageWindow", -- 会話窓（イベント）
 	"Layout",
 	"DebugPanel",
 	"Ending",

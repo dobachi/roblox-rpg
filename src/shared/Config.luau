@@ -47,4 +47,11 @@ Config.Debug = {
 	StartPhase = nil, -- 例: "beforeBoss"。nil ならセーブデータのとおりに始まる
 }
 
+-- イベント（会話など）
+Config.Event = {
+	ReplyTimeout = 180, -- 会話窓が放置されたら、この秒数でイベントを終える
+	CheckInterval = 0.25, -- Touch（場所に入る）と Autorun（自動で始まる）を調べる間隔（秒）
+	MinShowTime = 0.25, -- 会話窓を出してから、送れるようになるまでの秒数（話しかけたキーで飛ばさないように）
+}
+
 return Config

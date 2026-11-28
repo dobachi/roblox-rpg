@@ -39,6 +39,7 @@ function Debug.applyPhase(player, phaseId)
 	if S.Battle.isInBattle(player) then
 		S.Battle.finish(player, "run", { "（デバッグ）フェーズを切り替えた。" })
 	end
+	S.Events.abort(player) -- 会話の途中でも切り替えられるように
 	player:SetAttribute("InEnding", false)
 	player:SetAttribute("Downed", false)
 	S.PlayerData.apply(player, {

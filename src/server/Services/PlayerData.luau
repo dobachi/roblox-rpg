@@ -56,6 +56,9 @@ function PlayerData.setup(player)
 	player:SetAttribute("Downed", false) -- 全滅して復活を待っている間 true
 	player:SetAttribute("DebugSession", false) -- デバッグ用のフェーズに飛んだら true（保存しない）
 	player:SetAttribute("DebugBoost", false) -- デバッグの最強モード（フェーズを切り替えても続く）
+	player:SetAttribute("InEvent", false) -- イベント（会話など）の最中は true
+	S.GameState.reset(player)
+	S.Events.forget(player)
 
 	local old = player:FindFirstChild("leaderstats")
 	if old then
@@ -162,6 +165,8 @@ function PlayerData.apply(player, data)
 	player:SetAttribute("QuestCount", d.QuestCount)
 	player:SetAttribute("Kills", d.Kills)
 	player:SetAttribute("Cleared", d.Cleared)
+	S.GameState.load(player, d)
+	S.Events.forget(player)
 	syncLeaderstats(player)
 end
 
@@ -192,7 +197,11 @@ function PlayerData.save(player)
 	if player:GetAttribute("DebugSession") then
 		return false -- デバッグ中の状態でセーブデータを上書きしない
 	end
-	local ok, err = S.SaveService.Save(player.UserId, S.SaveService.Snapshot(player))
+	local data = S.SaveService.Snapshot(player)
+	for k, v in pairs(S.GameState.export(player)) do
+		data[k] = v -- フラグ・変数・セルフフラグ
+	end
+	local ok, err = S.SaveService.Save(player.UserId, data)
 	if ok then
 		player:SetAttribute("LastSaved", os.time())
 	else

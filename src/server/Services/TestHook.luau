@@ -8,8 +8,46 @@ local S = require(script.Parent)
 local TestHook = {}
 
 local actions = {}
-function actions.talk(player)
-	S.Story.talkToElder(player)
+-- イベントを実行して、終わるまで待つ（省くと村長）。会話の返事は検証係（ClientAgent）が送る
+function actions.talk(player, eventId)
+	return S.Events.run(player, eventId or "Elder")
+end
+-- イベントを始めて、終わるのを待たずに戻る（会話窓の様子を調べるとき）
+function actions.startEvent(player, eventId)
+	task.spawn(S.Events.run, player, eventId)
+	task.wait(0.2)
+end
+function actions.currentEvent(player)
+	return S.Events.current(player) or ""
+end
+function actions.abortEvent(player)
+	S.Events.abort(player)
+end
+-- 検証用のイベントを足す・消す。arg = { id, def }
+function actions.registerEvent(_, arg)
+	S.Events.register(arg.id, arg.def)
+end
+function actions.unregisterEvent(_, eventId)
+	S.Events.unregister(eventId)
+end
+-- 会話の時間切れの秒数を変える（検証のあいだだけ短くする）。前の値を返す
+function actions.setReplyTimeout(_, seconds)
+	local Config = require(game:GetService("ReplicatedStorage").RPG.Config)
+	local old = Config.Event.ReplyTimeout
+	Config.Event.ReplyTimeout = seconds
+	return old
+end
+function actions.flag(player, name)
+	return S.GameState.flag(player, name)
+end
+function actions.setFlag(player, arg)
+	S.GameState.setFlag(player, arg.name, arg.value)
+end
+function actions.var(player, name)
+	return S.GameState.var(player, name)
+end
+function actions.selfFlag(player, arg)
+	return S.GameState.selfFlag(player, arg.id, arg.letter)
 end
 function actions.battle(player, enemyName)
 	-- 条件（距離・クールダウン）を飛ばして、すぐ戦闘を始める
@@ -54,7 +92,7 @@ function actions.debugAction(player, actionId)
 	return S.Debug.applyAction(player, actionId)
 end
 function actions.inn(player)
-	S.Town.useInn(player)
+	return S.Events.run(player, "Innkeeper")
 end
 -- 倒されたボスをすぐ復活させる（検証の順番に左右されないように）
 function actions.resetBoss()
