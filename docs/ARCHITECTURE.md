@@ -1,61 +1,93 @@
 # RPG フレームワーク設計
 
 長いシナリオを作っていくために、ゲームの「仕組み（フレームワーク）」と「中身（データ）」を分ける。
-シナリオを書く人は、データ（NPC・会話・クエスト・アイテム・敵・マップ）を足すだけで新しい場面を作れるようにする。
+シナリオを書く人は、データ（イベント・会話・クエスト・アイテム・敵・マップ）を足すだけで新しい場面を作れるようにする。
 
-## 1. 既存の仕組みを使うか、自作するか（2026-11-28 調査）
+**方針：独自の工夫より、世の中で定着している標準的な作り（ベストプラクティス）をまず採用する。**
+ゲームの作りは RPG ツクールとポケモン（逆コンパイル版）の方式、Roblox の作りは公式ドキュメントと広く使われている道具に合わせる。
+
+## 1. 既存のフレームワークを使うか（2026-11-28 調査）
 
 | 候補 | 内容 | 判断 |
 |---|---|---|
-| Roblox 向け RPG フレームワーク各種（[Roblox-RPG-Framework](https://github.com/businesstafsm-wq/Roblox-RPG-Framework)、[voidmeld/play](https://github.com/voidmeld/play)、[openluau-toolkit](https://github.com/Domo-Interactive/openluau-toolkit) など） | 戦闘・インベントリ・クエスト・会話をまとめたもの | 使わない。どれも作成から数週間・スター 0〜1 で実績がない。多くは MMORPG／アクション向けで、ターン制 JRPG とは前提が違う |
-| [Knit](https://github.com/Sleitnick/Knit) | サービス／コントローラーの構成用フレームワーク | 使わない。2024 年にアーカイブ（保守終了） |
-| [Nevermore](https://github.com/Quenty/NevermoreEngine) | 大規模な汎用ライブラリ群 | 使わない。保守は続いているが巨大で、RPG 固有の部品はない。導入と学習のコストが大きい |
-| [Dialogue Maker](https://github.com/DialogueMaker/plugin) | 会話を作るプラグイン | 使わない。会話を Studio 上のインスタンスで作る方式で、「コードを正本にして Rojo で同期する」方針と合わない |
-| [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) | セーブ（セッションロック付き） | **公開するときに採用を検討する**。実績があり、複数サーバーでの二重読み込みを防げる。今の SaveService と同じ窓口（Load / Save）の裏側を差し替える |
+| Roblox 向け RPG フレームワーク各種（[Roblox-RPG-Framework](https://github.com/businesstafsm-wq/Roblox-RPG-Framework)、[voidmeld/play](https://github.com/voidmeld/play)、[openluau-toolkit](https://github.com/Domo-Interactive/openluau-toolkit)） | 戦闘・持ち物・クエスト・会話をまとめたもの | 使わない。作成から数週間・スター 0〜1 で実績がない。多くは MMORPG／アクション向け |
+| [Knit](https://github.com/Sleitnick/Knit) | 部品の整理用フレームワーク | 使わない。2024 年にアーカイブ（保守終了） |
+| [Nevermore](https://github.com/Quenty/NevermoreEngine) | 大規模な汎用ライブラリ群 | 使わない。巨大で RPG 固有の部品はない |
+| [Dialogue Maker](https://github.com/DialogueMaker/plugin) | 会話を作るプラグイン | 使わない。Studio 上のインスタンスで会話を作る方式で、コードを正本にする方針と合わない |
+| [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) | セーブ（セッションロック付き） | **公開するときに採用する**。ProfileService の作者が後継として勧めている定番 |
 
-結論：**ターン制 JRPG 向けの軽いフレームワークを自作する**。実績のある汎用部品（ProfileStore など）は、必要になった時点で部品単位で取り込む。
+結論：RPG の仕組みは自作する。ただし**設計は下の標準的な作りに合わせ**、汎用の部品（セーブなど）は定番のものを取り込む。
 
-## 2. 層の分け方
+## 2. 参考にする標準的な作り
+
+### 2.1 シナリオとイベント（RPG ツクールのイベント方式）
+
+RPG ツクール（[公式ヘルプ：イベントの設定](https://rpgmakerofficial.com/product/MZ_help-en/01_09_03.html)）とポケモン（[pokeemerald のスクリプト](https://github-wiki-see.page/m/pret/pokeemerald/wiki/The-Basics-of-Scripting)）は、ほぼ同じ考え方でシナリオを作っている。これに合わせる。
+
+| 標準の考え方 | 内容 | このゲームでの名前 |
+|---|---|---|
+| スイッチ／フラグ | ゲーム全体で使う ON/OFF（例：橋が直った） | Flags（保存する） |
+| 変数 | ゲーム全体で使う数（例：倒したゴブリンの数） | Vars（保存する） |
+| セルフスイッチ | そのイベントだけの ON/OFF（例：この宝箱は開けた） | SelfFlags（イベントごと・保存する） |
+| 一時変数 | 地域を移ると消える数（ポケモンの VAR_TEMP） | TempVars（保存しない） |
+| イベントとページ | 1つのイベントに複数のページ。ページごとに出現条件があり、**条件を満たす中で一番番号の大きいページ**が有効になる | Event / Page |
+| 出現条件 | スイッチ ON・変数が○以上・セルフスイッチ ON・アイテムを持っている…を **すべて満たす**（AND） | Conditions |
+| きっかけ（トリガー） | 話しかける（決定キー）・触れる・自動で始まる・並行して動く | Trigger：Talk／Touch／Autorun／Parallel |
+| イベントコマンド | 文章を表示・選択肢・条件分岐・スイッチ操作・変数操作・アイテム増減・お金増減・戦闘・回復・移動・待つ… | Commands |
+| コモンイベント | どこからでも呼べる共通の命令の列 | CommonEvents |
+| マップのスクリプト | 地域に入ったとき・読み込んだときに動く | Area の OnEnter |
+| 座標イベント | その場所を**自分で歩いて踏んだ**ときに動く | 範囲トリガー（Region） |
+| 選択肢の結果 | はい／いいえの結果を決まった変数に入れて、条件分岐で使う（ポケモンの VAR_RESULT） | Result |
+
+会話の書き方は Yarn Spinner と同じく、「文章」と「ゲームへの命令（コマンド）」を分け、変数の保存はゲーム側が受け持つ形にする。
+
+### 2.2 データベース（RPG ツクールのデータベース）
+
+RPG ツクールは、ゲームの中身を種類ごとの表（データベース）で管理している（[公式ヘルプ：データベース](https://rpgmakerofficial.com/product/MZ_help-en/01_08.html)）。同じ分け方にする。
+
+| 表 | 内容 |
+|---|---|
+| Actors（主人公）・Classes（職業） | 初期値と成長（レベルごとの能力値） |
+| Skills（技・呪文） | 消費 MP・対象・効果・ダメージ計算式 |
+| Items（道具）・Weapons（武器）・Armors（防具） | 値段・効果・装備したときの能力の増減 |
+| Enemies（敵）・Troops（敵の群れ） | 能力・報酬・行動パターン、どの敵が一緒に出るか |
+| States（状態異常） | 毒・眠り など |
+| Terms（用語） | 画面に出す言葉（「戦う」「逃げる」など） |
+
+能力の増減は、RPG ツクールの **Traits（特徴：装備や状態が持つ能力の補正）** と **Effects（使用効果：道具や技を使ったときの効果）** の形にそろえ、新しい種類を足しやすくする。
+
+### 2.3 Roblox の作り（公式ドキュメントと定番の道具）
+
+| 項目 | 標準的なやり方 | このゲームでの扱い |
+|---|---|---|
+| 信頼の置き方 | サーバーが正しい状態を持ち、クライアントから来たものは**すべて疑って確かめる**。回数制限もかける（[公式：クライアントとサーバーの境界](https://create.roblox.com/docs/scripting/security/client-server-boundary)、[公式：セキュリティ](https://create.roblox.com/docs/scripting/security/security-tactics)） | 今の方針を続ける。RemoteEvent の受け口で型・範囲・状況・回数を確かめる部品を用意する |
+| RemoteEvent の向き | クライアント→サーバー用とサーバー→クライアント用を分ける（逆向きに使われたら不正の合図） | 名前と定義を分ける |
+| スクリプトの構成 | Script と LocalScript は1つずつにして、残りは ModuleScript にする（シングルスクリプト構成）。1つのモジュールは1つの役目（[公式：コードの再利用](https://create.roblox.com/docs/scripting/module)） | Main.server / Main.client から部品を読み込む |
+| 型 | Luau の型チェック（strict） | 新しく書く部品は `--!strict` にする |
+| 道具 | Rojo（同期）・Rokit（道具のバージョン固定）・Selene（静的チェック）・StyLua（整形）・luau-lsp（型チェック）・Wally（パッケージ） | 段階 R0 で入れる |
+| テスト | Jest-Lua（Roblox 社内で使われている）。Studio で動かすのに特別な設定が要る場合は、Roblox 公式スキルの組み込みテスト環境にする | 段階 R0 で決める |
+| セーブ | ProfileStore（セッションロック） | 公開するときに SaveService の裏側を差し替える |
+
+## 3. 層の分け方
 
 ```
-データ（中身）   src/shared/Data/      … NPC・会話・クエスト・アイテム・技・敵・ショップ・フェーズ・エンディングの文章
+データ（中身）   src/shared/Data/      … データベース（主人公・技・道具・武器防具・敵・群れ・状態異常・用語）、
+                                         イベント・会話・コモンイベント・クエスト・地域・フェーズ
                                          シナリオを書くときに触るのはここだけ
-フレームワーク   src/shared/Lib/       … 純粋な計算（ステータス・ダメージ・条件判定・所持品）。単体テストする
-                 src/server/Services/ … サーバーの部品（プレイヤー・戦闘・敵・会話・イベント・クエスト・ショップ…）
-                 src/client/UI/       … 画面の部品（ウィンドウ・HUD・戦闘画面・会話窓・メニュー…）
+フレームワーク   src/shared/Lib/       … 純粋な計算と判定（能力値・ダメージ・条件・所持品）。単体テストする
+                 src/server/Services/ … サーバーの部品（プレイヤー・セーブ・フラグ・イベント実行・戦闘・敵・地域…）
+                 src/client/UI/       … 画面の部品（ウィンドウ・HUD・戦闘画面・会話窓・選択肢・メニュー…）
 組み立て         src/server/Main.server.luau / src/client/Main.client.luau … 部品を読み込んで起動するだけ
 ```
 
 - サーバーの部品は `Services` という登録簿を通して互いを呼ぶ（循環 require を避ける）
-- RemoteEvent の一覧は `default.project.json` で定義し、名前の一覧は `Lib/Remotes` から取る
-- 計算と判定は `Lib` の純粋関数にして、単体テスト（`ServerStorage.UnitTest`）で確かめる
-
-## 3. 基本部品
-
-| 分類 | 部品 | 役割 |
-|---|---|---|
-| 土台 | Services（登録簿）・PlayerData・SaveService | 部品の呼び出し、プレイヤーの状態（属性）、保存 |
-| 物語 | Flags | シナリオの進み具合（「村長と話した」「橋が直った」など）。保存される |
-| 物語 | Conditions | 「フラグが立っている」「クエストが報告待ち」「レベル 5 以上」などの判定 |
-| 物語 | Dialogue（会話） | 名前付きの会話窓、ページ送り、はい／いいえの選択、条件による分岐 |
-| 物語 | Events（イベント） | 会話や場面から実行する命令の列（フラグを立てる・アイテムを渡す・回復・クエスト受注／報告・お店・宿屋・エンディング・移動…） |
-| 物語 | NPC | 位置・見た目・名前・会話をデータで定義して配置する |
-| 物語 | Quests | 目標（敵を倒す・話す・フラグ）と報酬をデータで定義 |
-| 戦闘 | BattleCalc・Battle | ダメージ計算（純粋関数）と戦闘の進行 |
-| 戦闘 | Skills・Items・Inventory | 呪文・道具をデータで定義。所持品は個数で持つ |
-| 戦闘 | Enemies | 敵の能力・見た目・行動パターン（ためる、など）をデータで定義 |
-| 世界 | Areas・Map | 地域ごとの配置データと、組み立て部品（木・家・柱・道…）。地域間の移動 |
-| 世界 | Shops・Inns | 品ぞろえ・値段をデータで定義 |
-| 画面 | UIKit・Layout・HUD・BattleUI・MessageWindow・Notice・Ending・DebugPanel | 画面部品と配置 |
-| 開発 | Debug（フェーズ・強さ）・TestHook・単体テスト・シナリオ検証 | 途中から遊ぶ、検証する |
+- 計算と判定は `Lib` の純粋関数にして単体テストで確かめる。シナリオ全体は今までどおり `tests/` の検証スクリプトで確かめる
 
 ## 4. 進め方（段階）
 
 各段階はゴールをすべて満たしてから次へ進む。ゴールの詳細と結果は `docs/PLAN.md` に書く。
 
-1. **段階 R：構成の整理（動きは変えない）**
-   今の RPGServer（約 900 行）と RPGClient（約 900 行）を部品に分け、データを `Data/` に移す。今までの検証がすべてそのまま PASS すること
-2. **段階 B：物語の基本部品**
-   Flags・Conditions・会話（会話窓とページ送り・選択肢）・イベント・データで定義する NPC。村長・道具屋・宿屋をデータに置き換える
-3. **段階 S：戦闘と世界の基本部品**
-   技と道具（戦闘コマンドの「呪文」「道具」メニュー）・所持品・敵の定義と行動パターン・地域と移動
+0. **段階 R0：開発の道具をそろえる** … Rokit・Selene・StyLua・luau-lsp・テストの仕組み
+1. **段階 R：構成の整理（動きは変えない）** … 部品に分け、データを `Data/` に移す。今までの検証がすべて PASS
+2. **段階 B：イベントの仕組み** … Flags・Vars・SelfFlags、イベント（ページ・条件・トリガー）、コマンド、会話窓（名前・ページ送り・はい／いいえ）、コモンイベント。村長・道具屋・宿屋をイベントで作り直す
+3. **段階 S：データベースと戦闘・世界** … 技・道具・武器防具・状態異常（特徴と使用効果）、敵と群れ、戦闘コマンドのメニュー、地域と移動・範囲トリガー
