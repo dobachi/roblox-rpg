@@ -1,6 +1,8 @@
--- 地域と移動（段階 S5）。入ると名前が出る・Warp・宿屋で戻る場所が決まり、全滅するとそこに戻る・セーブされる
+-- 地域と移動（段階 S5）。入ると名前が出る・Warp・教会で戻る場所が決まり、全滅するとそこに戻る・セーブされる
 return function(H)
 	local p = H.player
+	-- うろつく敵に捕まると話しかけられない（イベントが始まらない）。検証の戦闘は検証用の操作で直接始めるので、敵とは戦わない
+	p:SetAttribute("DebugNoEncounter", true)
 	local function root()
 		return p.Character.HumanoidRootPart
 	end

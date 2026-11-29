@@ -2,6 +2,8 @@
 return function(H)
 	local p = H.player
 	H.reset()
+	-- うろつく敵に捕まると話しかけられない（イベントが始まらない）。検証の戦闘は検証用の操作で直接始めるので、敵とは戦わない
+	p:SetAttribute("DebugNoEncounter", true)
 	H.hook("testStates", { on = true, enemy = "Slime" })
 	local ok, err = pcall(function()
 		-- 能力値は状態がかかるたびに計算しなおされるので、直接書きかえずにレベルを上げておく

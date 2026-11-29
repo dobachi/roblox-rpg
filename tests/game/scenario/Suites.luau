@@ -18,6 +18,7 @@ return {
 		"BattleParty",
 		"PartyStates",
 		"Church",
+		"FollowersTest",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",

@@ -6,7 +6,8 @@
 --   Skills     覚える呪文（そのレベルになると使える）
 --   JoinLevel  仲間に加わったときのレベル（無ければ 1）
 --   Weapon・Armor  加わったときの装備（パーティの持ち物に足して装備する）
---   Look       見た目の色 { Shirt, Pants, Skin }（戦闘で並ぶ姿。無ければ決まった色）
+--   Look       見た目 { Shirt, Pants, Skin（色）, Face（顔の Id）, Hair（髪のアクセサリーの Id） }。
+--              フィールドでついてくる姿と、戦闘で並ぶ姿に使う（無ければ決まった色）
 -- 仲間（Mage・Warrior・Priest）は仮のもの。名前や顔ぶれはシナリオで決める
 return {
 	Hero = {
