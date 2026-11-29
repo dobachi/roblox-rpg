@@ -25,6 +25,12 @@ return function(H)
 	R.Notice:FireClient(p, LONG .. "\n\nクエスト「ゴブリンキングを倒せ」を受けた！")
 	task.wait(1.5)
 	run("field+notice")
+	-- フィールドの表に仲間 3 人（4 行）
+	for _, id in ipairs({ "Mage", "Warrior", "Priest" }) do
+		H.hook("addMember", id)
+	end
+	task.wait(0.5)
+	run("field+party")
 	-- フィールドのメニュー（装備の一覧がいちばん長い）
 	H.hook("setItem", { id = "CopperSword", n = 1 })
 	H.hook("setItem", { id = "IronSword", n = 1 })

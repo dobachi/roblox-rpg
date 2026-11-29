@@ -94,6 +94,17 @@ return function(H)
 		w.HP == w.MaxHP and p:GetAttribute("Gold") == 90,
 		tostring(p:GetAttribute("Gold"))
 	)
+	-- H1 フィールドの表: 主人公と仲間が一人一行。押すと主人公だけに畳む
+	local hud = H.client("hud")
+	H.check(
+		"H1 field table lists the party",
+		hud.rows == 3 and hud.names[2]:find("見習い僧侶", 1, true) ~= nil,
+		hud.rows
+	)
+	hud = H.client("hud", true)
+	H.check("H1 folds to the leader", hud.rows == 1 and hud.collapsed == true)
+	hud = H.client("hud", false)
+	H.check("H1 unfolds", hud.rows == 3)
 	-- B-4 自然回復
 	H.hook("setMemberHP", { id = "Warrior", hp = 3 })
 	task.wait(7)
