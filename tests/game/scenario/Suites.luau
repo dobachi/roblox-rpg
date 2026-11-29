@@ -14,6 +14,7 @@ return {
 		"EquipView",
 		"PartyTest",
 		"GuildTest",
+		"PartyMenu",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",
