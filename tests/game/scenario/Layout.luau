@@ -35,6 +35,13 @@ return function(H)
 	H.client("menuOpen", "equip:Weapon")
 	run("menu-weapons")
 	H.client("menuClose")
+	-- デバッグメニュー（道具の一覧がいちばん長い・仲間の一覧）
+	H.client("debugOpen", "items")
+	run("debug-items")
+	H.hook("addMember", "Mage")
+	H.client("debugOpen", "chars", "Mage")
+	run("debug-member")
+	H.client("debugOpen", nil)
 	-- 会話窓（長い文章と選択肢）
 	H.hook("registerEvent", {
 		id = "TestLayoutTalk",
@@ -53,6 +60,19 @@ return function(H)
 	H.client("dialogAuto", true)
 	task.wait(1)
 	H.hook("unregisterEvent", "TestLayoutTalk")
+	-- 選択肢が 4 つの会話窓（冒険者ギルド）
+	H.client("dialogAuto", false)
+	H.hook("startEvent", "Guildkeeper")
+	task.wait(0.5)
+	H.client("dialogReply", nil)
+	task.wait(0.4)
+	H.client("dialogReply", 1)
+	task.wait(0.4)
+	H.client("dialogReply", nil)
+	task.wait(0.5)
+	run("talk+4choices")
+	H.client("dialogAuto", true)
+	task.wait(1.5)
 	-- お店（お知らせも重ねる）
 	p.Character:PivotTo(CFrame.new(-16, 4, 28))
 	task.wait(0.5)

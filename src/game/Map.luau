@@ -185,6 +185,9 @@ local function buildVillage()
 	house(f, "InnHouse", 16, "宿屋", Color3.fromRGB(200, 180, 140), Color3.fromRGB(50, 80, 150))
 	npc(f, "Shopkeeper", Vector3.new(-16, 0, 35.2), "Shop", "道具屋", "話す", Color3.fromRGB(60, 120, 60))
 	npc(f, "Innkeeper", Vector3.new(16, 0, 35.2), "Inn", "宿屋", "泊まる (10G)", Color3.fromRGB(150, 60, 60))
+	-- 冒険者ギルド（仲間を加える・外す）。道具屋の西
+	house(f, "GuildHouse", -40, "冒険者ギルド", Color3.fromRGB(170, 160, 150), Color3.fromRGB(60, 110, 70))
+	npc(f, "Guildkeeper", Vector3.new(-40, 0, 35.2), "Guild", "ギルド", "話す", Color3.fromRGB(70, 90, 150))
 	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "村長", "話す", Color3.fromRGB(98, 37, 209))
 	part(elder, "Beard", {
 		Size = Vector3.new(1, 0.8, 0.3),
@@ -199,8 +202,8 @@ local function buildVillage()
 		CanCollide = false,
 	})
 	part(f, "VillagePath", {
-		Size = Vector3.new(44, 0.2, 8),
-		Position = Vector3.new(0, 0.1, 22),
+		Size = Vector3.new(92, 0.2, 8),
+		Position = Vector3.new(-12, 0.1, 22),
 		Color = C.Path,
 		Material = Enum.Material.Ground,
 		CanCollide = false,

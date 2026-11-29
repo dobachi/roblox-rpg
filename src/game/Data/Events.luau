@@ -107,6 +107,82 @@ Events.Innkeeper = {
 	},
 }
 
+-- 冒険者ギルド: 仲間を加える・外す（仲間は Data/Actors。いまは仮の 3 人）
+local GUILD = { { "Mage", "見習い魔法使い" }, { "Warrior", "見習い戦士" }, { "Priest", "見習い僧侶" } }
+local function guildChoice(verb)
+	local names = {}
+	for _, g in ipairs(GUILD) do
+		table.insert(names, g[2])
+	end
+	table.insert(names, "やめておく")
+	local branches = {}
+	for i, g in ipairs(GUILD) do
+		local id, name = g[1], g[2]
+		local cmds
+		if verb == "add" then
+			cmds = {
+				{ AddMember = id },
+				{
+					If = { { Result = 1 } },
+					Then = { { Text = name .. "が仲間になった！" } },
+					Else = {
+						{
+							If = { { InParty = id } },
+							Then = { { Text = name .. "は、もう仲間にいるよ。" } },
+							Else = {
+								{
+									Text = "パーティがいっぱいだ。\n誰かを外してから来ておくれ。",
+								},
+							},
+						},
+					},
+				},
+			}
+		else
+			cmds = {
+				{ RemoveMember = id },
+				{
+					If = { { Result = 1 } },
+					Then = { { Text = name .. "はギルドで待っているよ。" } },
+					Else = { { Text = name .. "は、いま仲間にいないよ。" } },
+				},
+			}
+		end
+		branches[i] = cmds
+	end
+	-- 選んだ番号ごとに分ける（いちばん最後は「やめておく」）
+	local tree = { { Text = "またおいで。" } }
+	for i = #GUILD, 1, -1 do
+		tree = { { If = { { Result = i } }, Then = branches[i], Else = tree } }
+	end
+	return { { Choice = names }, table.unpack(tree) }
+end
+
+Events.Guildkeeper = {
+	Speaker = "ギルドの受付",
+	Trigger = "Talk",
+	Target = "Village.Guildkeeper",
+	Pages = {
+		{
+			Commands = {
+				{ Text = "冒険者ギルドへようこそ。\n一緒に旅をする仲間を探せるよ。" },
+				{ Choice = { "仲間を加える", "仲間を外す", "やめておく" } },
+				{
+					If = { { Result = 1 } },
+					Then = { { Text = "誰を連れていく？" }, table.unpack(guildChoice("add")) },
+					Else = {
+						{
+							If = { { Result = 2 } },
+							Then = { { Text = "誰を外す？" }, table.unpack(guildChoice("remove")) },
+							Else = { { Text = "またおいで。" } },
+						},
+					},
+				},
+			},
+		},
+	},
+}
+
 -- 村の外の看板
 Events.Sign = {
 	Speaker = "",

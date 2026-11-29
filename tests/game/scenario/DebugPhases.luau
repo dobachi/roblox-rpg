@@ -87,16 +87,102 @@ return function(H)
 	H.hook("debugAction", "levelUp")
 	H.check("D7 levelUp", p:GetAttribute("Level") == lv + 1)
 	local g = p:GetAttribute("Gold")
-	H.hook("debugAction", "rich")
+	H.hook("debugAction", "rich") -- 「道具」の「お金と道具をまとめてもらう」
 	H.check(
 		"D7 rich",
 		p:GetAttribute("Gold") == g + DebugData.Rich.Gold and H.hook("count", "Herb") == DebugData.Rich.Items.Herb
 	)
-	-- 仲間を加える／外す（押すたびに切り替え）
-	H.hook("debugAction", "party")
-	local n = #H.hook("party")
-	H.hook("debugAction", "party")
-	H.check("D7 party toggles", n == #DebugData.Party and #H.hook("party") == 0, tostring(n))
+	-- D2 デバッグメニュー（階層化）
+	local function ids()
+		local out = {}
+		for _, m in ipairs(H.hook("party")) do
+			table.insert(out, m.Id)
+		end
+		return table.concat(out, ",")
+	end
+	local function button(st, name)
+		for _, b in ipairs(st.buttons) do
+			if b.name == name then
+				return b.text
+			end
+		end
+		return nil
+	end
+	-- D2-1 キャラクターの分類: 主人公と、仲間になれる人が並ぶ
+	local st = H.client("debugOpen", "chars")
+	H.check(
+		"D2-1 characters list",
+		st.category == "chars" and button(st, "char:Hero") ~= nil and button(st, "char:Mage") ~= nil,
+		st.category
+	)
+	-- D2-2 選んだ人の操作。仲間は一人ずつ加える・外す
+	st = H.client("debugOpen", "chars", "Mage")
+	H.check("D2-2 member page", button(st, "member:Mage") == "  仲間に加える" and button(st, "back") ~= nil)
+	H.hook("debugAction", { id = "member", arg = "Mage" })
+	st = H.client("debugOpen", "chars", "Mage")
+	H.check(
+		"D2-2 add one member",
+		ids() == "Mage"
+			and button(st, "member:Mage") == "  仲間から外す"
+			and button(st, "memberBoost:Mage") ~= nil,
+		ids()
+	)
+	H.hook("debugAction", { id = "memberLevelUp", arg = "Mage" })
+	H.check("D2-2 member level up", H.hook("party")[1].Level == 3)
+	-- D2-2 仲間ごとの最強モード（ほかの人は変わらない）
+	H.hook("debugAction", { id = "member", arg = "Warrior" })
+	H.hook("debugAction", { id = "memberBoost", arg = "Mage" })
+	local HttpService = game:GetService("HttpService")
+	local list = HttpService:JSONDecode(p:GetAttribute("Party"))
+	H.check(
+		"D2-2 member boost",
+		list[1].Boost == true and list[1].Atk == DebugData.Boost.Atk and list[2].Boost == false and list[2].Atk < 100,
+		("%s/%s"):format(tostring(list[1].Atk), tostring(list[2].Atk))
+	)
+	H.hook("debugAction", { id = "memberBoost", arg = "Mage" })
+	list = HttpService:JSONDecode(p:GetAttribute("Party"))
+	H.check("D2-2 member boost off", list[1].Boost == false and list[1].Atk < 100)
+	H.hook("debugAction", { id = "member", arg = "Mage" })
+	H.check("D2-2 remove one member", ids() == "Warrior", ids())
+	H.hook("debugAction", "partyClear")
+	H.check("D2-2 clear the party", ids() == "")
+	-- D2-3 道具を一つずつもらう
+	H.hook("setItem", { id = "Herb", n = 1 }) -- 上限（9）まで持っていると増えないので減らしておく
+	local herbs = H.hook("count", "Herb")
+	H.hook("debugAction", { id = "give", arg = "Herb" })
+	H.hook("debugAction", { id = "give", arg = "IronSword" })
+	st = H.client("debugOpen", "items")
+	H.check(
+		"D2-3 give items",
+		H.hook("count", "Herb") == herbs + 1
+			and H.hook("count", "IronSword") >= 1
+			and button(st, "give:WoodShield") ~= nil
+	)
+	H.check("D2-3 unknown item is refused", H.hook("debugAction", { id = "give", arg = "Bogus" }) == false)
+	-- D2-4 敵: 戦わないの切り替え・倒された敵の復活
+	H.hook("debugAction", "noEncounter")
+	local slime = workspace.Enemies:FindFirstChild("Slime")
+	p.Character:PivotTo(CFrame.new(slime:GetPivot().Position + Vector3.new(2, 2.4, 0)))
+	task.wait(1.5)
+	H.check("D2-4 no encounter", not p:GetAttribute("InBattle") and slime:GetAttribute("Chasing") ~= true)
+	H.hook("debugAction", "noEncounter")
+	H.check("D2-4 no encounter off", p:GetAttribute("DebugNoEncounter") == false)
+	p.Character:PivotTo(CFrame.new(0, 4, 0))
+	slime:SetAttribute("Defeated", true)
+	H.hook("debugAction", "reviveEnemies")
+	H.check("D2-4 revive enemies", slime:GetAttribute("Defeated") == false)
+	-- D2-5 移動（地域と名前を付けた場所）
+	st = H.client("debugOpen", "warp")
+	H.check("D2-5 warp list", button(st, "warp:Village.Inn") ~= nil)
+	H.hook("debugAction", { id = "warp", arg = "Village.Inn" })
+	task.wait(1.5)
+	local pos = p.Character:GetPivot().Position
+	H.check(
+		"D2-5 warp to a point",
+		(Vector3.new(pos.X, 0, pos.Z) - Vector3.new(16, 0, 28)).Magnitude < 3,
+		tostring(pos)
+	)
+	H.client("debugOpen", nil)
 	-- 戦闘中に飛ぶ
 	H.hook("phase", "goblinHunt")
 	task.wait(3.5)

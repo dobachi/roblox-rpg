@@ -22,6 +22,7 @@ return {
 		Points = {
 			Inn = Vector3.new(16, 4, 28), -- 宿屋の前
 			Elder = Vector3.new(0, 4, 26), -- 村長の前
+			Guild = Vector3.new(-40, 4, 26), -- 冒険者ギルドの前
 		},
 	},
 	{

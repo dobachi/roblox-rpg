@@ -13,6 +13,7 @@ return {
 		"FieldMenu",
 		"EquipView",
 		"PartyTest",
+		"GuildTest",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",
