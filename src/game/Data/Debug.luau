@@ -106,7 +106,11 @@ Debug.Actions = {
 	{ Id = "heal", Name = "全回復" },
 	{ Id = "levelUp", Name = "レベルアップ" },
 	{ Id = "rich", Name = "お金・道具" },
+	{ Id = "party", Name = "仲間を加える／外す" },
 }
+
+-- 「仲間を加える／外す」で加える人（Data/Actors の Id）。押すたびに、加える／全員外すを切り替える
+Debug.Party = { "Mage", "Warrior", "Priest" }
 
 -- 「お金・道具」でもらうもの
 Debug.Rich = { Gold = 1000, Items = { Herb = 9 } }

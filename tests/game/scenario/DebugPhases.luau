@@ -92,6 +92,11 @@ return function(H)
 		"D7 rich",
 		p:GetAttribute("Gold") == g + DebugData.Rich.Gold and H.hook("count", "Herb") == DebugData.Rich.Items.Herb
 	)
+	-- 仲間を加える／外す（押すたびに切り替え）
+	H.hook("debugAction", "party")
+	local n = #H.hook("party")
+	H.hook("debugAction", "party")
+	H.check("D7 party toggles", n == #DebugData.Party and #H.hook("party") == 0, tostring(n))
 	-- 戦闘中に飛ぶ
 	H.hook("phase", "goblinHunt")
 	task.wait(3.5)
