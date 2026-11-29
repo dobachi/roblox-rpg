@@ -35,7 +35,7 @@ return function(H)
 	)
 	H.check("T3 background blurred", v.blur == true)
 	-- タスク14: 戦闘の場所と、二人を真ん中に映す
-	local function framing(label, view, stageId)
+	local function framing(label, view, stageId, minActor)
 		H.check(
 			label .. " stage " .. stageId,
 			view.stage == stageId and view.stageExists and view.copies,
@@ -61,7 +61,10 @@ return function(H)
 		)
 		H.check(
 			label .. " both large enough",
-			view.actorHeight >= 1 / 6 and view.enemyHeight >= 1 / 8,
+			-- 小さい画面（スマホ）は上下の窓のあいだが狭いので、基準を下げる
+			if view.compact
+				then view.actorHeight >= 1 / 12 and view.enemyHeight >= 1 / 10
+				else view.actorHeight >= (minActor or 1 / 6) and view.enemyHeight >= 1 / 8,
 			("actor=%.2f enemy=%.2f"):format(view.actorHeight, view.enemyHeight)
 		)
 	end
@@ -97,7 +100,7 @@ return function(H)
 	task.wait(2)
 	v = H.client("battleView")
 	H.check("T2 boss keeps its facing", (king:GetPivot().LookVector - before.LookVector).Magnitude < 0.01)
-	framing("G1-G3 boss", v, "BossLair")
+	framing("G1-G3 boss", v, "BossLair", 1 / 8) -- ボスは大きいのでカメラが引き、主人公は小さめ
 	H.check(
 		"T2 boss battle camera",
 		v.cameraType == "Scriptable" and v.onScreen and not v.hidden,
