@@ -19,9 +19,6 @@ return {
 		"QuestBoss",
 		"Ending",
 	},
-	-- 倒されたボスや、追いかけて動いた敵が残っていると次の検証に響くので、毎回元に戻す
-	beforeEach = function(H)
-		H.hook("reviveEnemy", "GoblinKing")
-		H.hook("homeEnemies") -- 追いかけて動いた敵を家に戻す
-	end,
+	-- 敵の復活・家に戻す・戦闘やお店の後片づけは、基本部品の RunAll（H.clean）が毎回する。
+	-- このゲームだけの準備が要るときは beforeEach = function(H) … end を書く
 }
