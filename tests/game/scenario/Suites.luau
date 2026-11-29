@@ -21,6 +21,7 @@ return {
 		"FollowersTest",
 		"TacticsTest",
 		"TroopTest",
+		"LooksTest",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",

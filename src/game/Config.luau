@@ -21,6 +21,10 @@ Config.ReviveCostPerLevel = 10 -- 教会で生き返らせる代金（一人あ�
 Config.DefaultRespawn = "Village.Church" -- 全滅したときに戻る場所（まだどの教会にも寄っていないとき）
 Config.FollowTeleport = 40 -- 仲間がこれより離れたら、主人公の後ろへ移す（スタッド）
 
+-- 見た目（V1）: ちびキャラの体型（頭・背・幅・奥行きの倍率。Roblox の HumanoidDescription の値）
+Config.Chibi = { Head = 1.5, Height = 0.85, Width = 0.95, Depth = 0.95 }
+Config.HeroOwnAvatar = false -- true ならプレイヤー自身のアバターの服・髪のまま（体型と装飾品だけ変える）
+
 -- フィールド
 Config.RegenInterval = 3 -- 戦闘外の自然回復間隔（秒）
 Config.RegenRate = 0.05 -- 1回の回復量（最大HP/MPに対する割合）
