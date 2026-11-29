@@ -188,6 +188,9 @@ local function buildVillage()
 	-- 冒険者ギルド（仲間を加える・外す）。道具屋の西
 	house(f, "GuildHouse", -40, "冒険者ギルド", Color3.fromRGB(170, 160, 150), Color3.fromRGB(60, 110, 70))
 	npc(f, "Guildkeeper", Vector3.new(-40, 0, 35.2), "Guild", "ギルド", "話す", Color3.fromRGB(70, 90, 150))
+	-- 教会（戦闘不能の仲間を生き返らせる・全滅したら戻る）。宿屋の東
+	house(f, "ChurchHouse", 40, "教会", Color3.fromRGB(235, 235, 240), Color3.fromRGB(70, 70, 120))
+	npc(f, "Pastor", Vector3.new(40, 0, 35.2), "Church", "神父", "話す", Color3.fromRGB(40, 40, 50))
 	local elder = npc(f, "Elder", Vector3.new(0, 0, 33.2), "Quest", "村長", "話す", Color3.fromRGB(98, 37, 209))
 	part(elder, "Beard", {
 		Size = Vector3.new(1, 0.8, 0.3),
@@ -202,8 +205,8 @@ local function buildVillage()
 		CanCollide = false,
 	})
 	part(f, "VillagePath", {
-		Size = Vector3.new(92, 0.2, 8),
-		Position = Vector3.new(-12, 0.1, 22),
+		Size = Vector3.new(116, 0.2, 8),
+		Position = Vector3.new(0, 0.1, 22),
 		Color = C.Path,
 		Material = Enum.Material.Ground,
 		CanCollide = false,

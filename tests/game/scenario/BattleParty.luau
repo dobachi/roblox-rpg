@@ -61,7 +61,7 @@ return function(H)
 	task.wait(1)
 	H.check("C2-8 bad commands are ignored", H.hook("state").turn == turn)
 
-	-- C2-5 勝つと、生きている人それぞれに経験値。C2-6 倒れていた人は HP 1 で起き上がる
+	-- C2-5 勝つと、生きている人それぞれに経験値
 	H.hook("forceTarget", nil)
 	local priestExp = H.hook("party")[1].Exp
 	local priestLv = H.hook("party")[1].Level
@@ -74,9 +74,9 @@ return function(H)
 		pr.Exp > priestExp or pr.Level > priestLv,
 		("exp %d→%d lv %d→%d"):format(priestExp, pr.Exp, priestLv, pr.Level)
 	)
-	-- （起き上がった後は自然回復で少し増えることがある）
-	local wHP = member("Warrior").HP
-	H.check("C2-6 fallen member stands up with low HP", wHP >= 1 and wHP <= 5, tostring(wHP))
+	-- （K1: 倒れた人は戦闘の後も戦闘不能のまま。生き返るのは教会）
+	task.wait(3.5) -- 自然回復の間隔より待っても HP 0 のまま
+	H.check("K1-1 fallen member stays down after battle", member("Warrior").HP == 0, tostring(member("Warrior").HP))
 
 	-- C2-4 全員倒れたら全滅（主人公が倒れても仲間がいれば続く）
 	task.wait(3.5)

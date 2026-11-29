@@ -17,6 +17,8 @@ Config.ReviveDelay = 2
 -- パーティ（仲間。決まりは基本部品の docs/PARTY.md）
 Config.LeaderActor = "Hero" -- 主人公の Id（Data/Actors）
 Config.PartyMax = 4 -- パーティの人数の上限（主人公を含む）
+Config.ReviveCostPerLevel = 10 -- 教会で生き返らせる代金（一人あたり レベル × この値）
+Config.DefaultRespawn = "Village.Church" -- 全滅したときに戻る場所（まだどの教会にも寄っていないとき）
 
 -- フィールド
 Config.RegenInterval = 3 -- 戦闘外の自然回復間隔（秒）

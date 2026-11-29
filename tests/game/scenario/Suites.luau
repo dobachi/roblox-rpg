@@ -17,6 +17,7 @@ return {
 		"PartyMenu",
 		"BattleParty",
 		"PartyStates",
+		"Church",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",

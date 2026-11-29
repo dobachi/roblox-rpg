@@ -183,6 +183,42 @@ Events.Guildkeeper = {
 	},
 }
 
+-- 教会: 戦闘不能の人を生き返らせる（代金）。話しかけると、全滅したときに戻る場所がここになる
+Events.Pastor = {
+	Speaker = "神父",
+	Trigger = "Talk",
+	Target = "Village.Pastor",
+	Pages = {
+		{
+			Commands = {
+				{ SetRespawn = "Village.Church" },
+				{
+					If = { { AnyDead = true } },
+					Then = {
+						{
+							Text = "倒れた仲間がいるようですね。\n{reviveCost} ゴールドで生き返らせましょう。",
+						},
+						{ Choice = { "お願いします", "やめておく" } },
+						{
+							If = { { Result = 1 } },
+							Then = {
+								{ Revive = true },
+								{
+									If = { { Result = 1 } },
+									Then = { { Text = "神の御名において……\nよみがえりなさい！" } },
+									Else = { { Text = "お金が足りないようです。" } },
+								},
+							},
+							Else = { { Text = "神のご加護を。" } },
+						},
+					},
+					Else = { { Text = "よくぞ来られました。\nあなたがたに神のご加護を。" } },
+				},
+			},
+		},
+	},
+}
+
 -- 村の外の看板
 Events.Sign = {
 	Speaker = "",

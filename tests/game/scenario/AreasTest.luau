@@ -49,13 +49,11 @@ return function(H)
 	)
 	H.check("S5 unknown target is skipped", H.hook("var", "TestWarpStep") == 1)
 
-	-- 宿屋に泊まると、戻る場所が宿屋の前になる
-	p:SetAttribute("Gold", 50)
-	p:SetAttribute("HP", 1)
-	H.hook("talk", "Innkeeper")
-	H.check("S5 inn sets respawn", p:GetAttribute("Respawn") == "Village.Inn")
+	-- 教会で話すと、戻る場所が教会の前になる（K1。宿屋では決めない）
+	H.hook("talk", "Pastor")
+	H.check("S5 church sets respawn", p:GetAttribute("Respawn") == "Village.Church")
 
-	-- 全滅すると宿屋の前に戻る
+	-- 全滅すると教会の前に戻る
 	p.Character:PivotTo(CFrame.new(-75, 4, -55))
 	task.wait(0.3)
 	H.hook("battle", "Goblin")
@@ -68,11 +66,11 @@ return function(H)
 		task.wait(0.2)
 	end
 	task.wait(0.5)
-	H.check("S5 revive at respawn point", near(Vector3.new(16, 4, 28)), tostring(root().Position))
+	H.check("S5 revive at respawn point", near(Vector3.new(40, 4, 26)), tostring(root().Position))
 	H.client("waitBattleClosed", 20)
 
 	-- 戻る場所はセーブされる
 	H.check("S5 respawn saved", H.hook("save") == true)
 	H.hook("reload")
-	H.check("S5 respawn loaded", p:GetAttribute("Respawn") == "Village.Inn")
+	H.check("S5 respawn loaded", p:GetAttribute("Respawn") == "Village.Church")
 end

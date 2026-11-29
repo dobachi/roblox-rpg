@@ -14,6 +14,8 @@ return function(H)
 	task.wait(1)
 	H.hook("battle", "Goblin")
 	H.client("waitBattleReady", 10) -- 切り替わりの演出と最初のメッセージが終わってから（実際に押せるのもここから）
+	-- 攻撃力は能力の計算しなおしで元に戻ることがあるので、敵の HP を下げて 2 回くらいで確実に勝つようにする
+	H.hook("setEnemyHP", 15)
 	H.client("recordStart")
 	H.client("fire", "defend")
 	H.client("waitBattleClosed", 30)
@@ -46,8 +48,8 @@ return function(H)
 	)
 	local root = p.Character.HumanoidRootPart
 	H.check(
-		"T4 revived at spawn and can move",
-		(root.Position - Vector3.new(0, 4, 0)).Magnitude < 6
+		"T4 revived at the church and can move",
+		(root.Position - Vector3.new(40, 4, 26)).Magnitude < 6 -- 全滅したら教会の前（K1）
 			and not root.Anchored
 			and p:GetAttribute("Downed") == false
 			and p:GetAttribute("HP") == p:GetAttribute("MaxHP")
@@ -62,6 +64,8 @@ return function(H)
 	task.wait(1)
 	H.hook("battle", "Goblin")
 	H.client("waitBattleReady", 10) -- 切り替わりの演出と最初のメッセージが終わってから（実際に押せるのもここから）
+	-- 攻撃力は能力の計算しなおしで元に戻ることがあるので、敵の HP を下げて 2 回くらいで確実に勝つようにする
+	H.hook("setEnemyHP", 15)
 	H.client("recordStart")
 	local t = os.clock()
 	while p:GetAttribute("InBattle") and os.clock() - t < 30 do
