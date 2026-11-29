@@ -14,6 +14,10 @@ Config.MessageDelay = 0.9
 -- この間にクライアントは画面を暗くする
 Config.ReviveDelay = 2
 
+-- パーティ（仲間。決まりは基本部品の docs/PARTY.md）
+Config.LeaderActor = "Hero" -- 主人公の Id（Data/Actors）
+Config.PartyMax = 4 -- パーティの人数の上限（主人公を含む）
+
 -- フィールド
 Config.RegenInterval = 3 -- 戦闘外の自然回復間隔（秒）
 Config.RegenRate = 0.05 -- 1回の回復量（最大HP/MPに対する割合）

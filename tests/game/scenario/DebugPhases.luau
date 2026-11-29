@@ -2,7 +2,7 @@
 return function(H)
 	local p = H.player
 	local Data = game:GetService("ReplicatedStorage").RPG.Data
-	local Quests, Actor = require(Data.Quests), require(Data.Actor)
+	local Quests, Actor = require(Data.Quests), require(Data.Actors).Hero
 	local Weapons, Armors = require(Data.Weapons), require(Data.Armors)
 	local function bonus(def, param)
 		for _, tr in ipairs(def and def.Traits or {}) do

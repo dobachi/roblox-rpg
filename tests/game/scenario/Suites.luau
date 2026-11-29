@@ -12,6 +12,7 @@ return {
 		"BattleUX",
 		"FieldMenu",
 		"EquipView",
+		"PartyTest",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",

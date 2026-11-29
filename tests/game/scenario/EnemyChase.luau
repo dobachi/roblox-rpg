@@ -49,8 +49,13 @@ return function(H)
 	task.wait(1)
 	local away = flatDist(slime.PrimaryPart.Position, home)
 	H.check("C2 gives up when far", chased and slime:GetAttribute("Chasing") == false)
-	task.wait(3)
-	H.check("C2 returns home", flatDist(slime.PrimaryPart.Position, home) < math.max(away - 1, 1.5))
+	-- 家に着いた後はまたうろつくので、4 秒のあいだにいちばん家に近づいた距離で判定する
+	local nearest = away
+	for _ = 1, 40 do
+		task.wait(0.1)
+		nearest = math.min(nearest, flatDist(slime.PrimaryPart.Position, home))
+	end
+	H.check("C2 returns home", nearest < math.max(away - 1, 1.5), ("away=%.1f nearest=%.1f"):format(away, nearest))
 	root().Anchored = false
 
 	-- C4 会話中のプレイヤーは追わない

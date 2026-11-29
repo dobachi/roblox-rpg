@@ -1,7 +1,7 @@
 -- セーブと読み込み（タスク2）。保存 → 読み込みで値が一致し、おかしな値は補正される
 return function(H)
 	local p = H.player
-	local Actor = require(game:GetService("ReplicatedStorage").RPG.Data.Actor)
+	local Actor = require(game:GetService("ReplicatedStorage").RPG.Data.Actors).Hero
 	H.check("G2-4 loaded", p:GetAttribute("DataLoaded") == true, "mode=" .. tostring(H.hook("saveMode")))
 	H.hook("wipe")
 	local want = {
