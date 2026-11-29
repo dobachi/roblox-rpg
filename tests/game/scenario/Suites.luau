@@ -20,6 +20,7 @@ return {
 		"Church",
 		"FollowersTest",
 		"TacticsTest",
+		"TroopTest",
 		"StatesTest",
 		"AreasTest",
 		"VillageEvents",
