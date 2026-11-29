@@ -6,6 +6,7 @@
 --   Skills     覚える呪文（そのレベルになると使える）
 --   JoinLevel  仲間に加わったときのレベル（無ければ 1）
 --   Weapon・Armor  加わったときの装備（パーティの持ち物に足して装備する）
+--   Look       見た目の色 { Shirt, Pants, Skin }（戦闘で並ぶ姿。無ければ決まった色）
 -- 仲間（Mage・Warrior・Priest）は仮のもの。名前や顔ぶれはシナリオで決める
 return {
 	Hero = {
@@ -26,6 +27,7 @@ return {
 			{ Level = 1, Skill = "Fire" },
 		},
 		JoinLevel = 2,
+		Look = { Shirt = Color3.fromRGB(110, 60, 160) },
 	},
 	Warrior = {
 		Name = "見習い戦士",
@@ -34,6 +36,7 @@ return {
 		ExpCurve = { Base = 12, Power = 1.5 },
 		JoinLevel = 2,
 		Weapon = "CopperSword",
+		Look = { Shirt = Color3.fromRGB(170, 60, 50) },
 	},
 	Priest = {
 		Name = "見習い僧侶",
@@ -44,5 +47,6 @@ return {
 			{ Level = 1, Skill = "Heal" },
 		},
 		JoinLevel = 2,
+		Look = { Shirt = Color3.fromRGB(230, 230, 240) },
 	},
 }
