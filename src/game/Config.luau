@@ -7,6 +7,7 @@ Config.LegacyHerbsItem = "Herb" -- 古いセーブデータの「薬草の数」
 Config.RespawnTime = 10 -- 倒した敵が復活するまでの秒数
 Config.BattleCooldown = 3 -- 戦闘後に再エンカウントしない秒数
 Config.ChaseRest = 5 -- 逃げた・全滅した後、その敵が追いかけてこない秒数
+Config.BattleStage = "Grassland" -- 戦闘の場所（Stages）。敵や地域に Stage が無いときに使う
 -- 戦闘メッセージを1行出す間隔（秒）。クライアントの表示とボスの消え始めをそろえるのに使う
 Config.MessageDelay = 0.9
 -- 全滅したとき、メッセージが流れ終わってから復活（全回復・スポーン地点へ）するまでの秒数。

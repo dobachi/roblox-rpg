@@ -56,6 +56,9 @@
         "Data": {
           "$path": "src/game/Data"
         },
+        "Stages": {
+          "$path": "src/game/Stages.luau"
+        },
         "Lib": {
           "$path": "framework/src/shared/Lib"
         }

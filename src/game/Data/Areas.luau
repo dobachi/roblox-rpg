@@ -3,6 +3,7 @@
 --   Center・Size  範囲（箱）。重なるときは上に書いたものが優先
 --   Spawn   Warp で来たときの位置
 --   Points  名前を付けた場所（宿屋の前など）
+--   Stage   ここにいる敵と戦うときの場所（Stages の名前。無ければ Config.BattleStage）
 return {
 	{
 		Id = "Altar",
@@ -10,6 +11,7 @@ return {
 		Center = Vector3.new(0, 10, -160),
 		Size = Vector3.new(60, 40, 50),
 		Spawn = Vector3.new(0, 4, -138),
+		Stage = "BossLair",
 	},
 	{
 		Id = "Village",
@@ -28,5 +30,6 @@ return {
 		Center = Vector3.new(0, 10, -75),
 		Size = Vector3.new(220, 40, 120),
 		Spawn = Vector3.new(0, 4, -20),
+		Stage = "Grassland",
 	},
 }

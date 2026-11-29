@@ -34,6 +34,38 @@ return function(H)
 		)
 	)
 	H.check("T3 background blurred", v.blur == true)
+	-- タスク14: 戦闘の場所と、二人を真ん中に映す
+	local function framing(label, view, stageId)
+		H.check(
+			label .. " stage " .. stageId,
+			view.stage == stageId and view.stageExists and view.copies,
+			("stage=%s exists=%s copies=%s"):format(
+				tostring(view.stage),
+				tostring(view.stageExists),
+				tostring(view.copies)
+			)
+		)
+		local a = view.actor or { x = -1, y = -1 }
+		local centered = view.point.x > 0.3 and view.point.x < 0.8 and a.x > 0.2 and a.x < 0.7
+		H.check(
+			label .. " both in the middle, not hidden",
+			centered and a.onScreen and not a.hidden and view.onScreen and not view.hidden,
+			("actor=(%.2f,%.2f,%s) enemy=(%.2f,%.2f,%s)"):format(
+				a.x,
+				a.y,
+				tostring(a.hidden),
+				view.point.x,
+				view.point.y,
+				tostring(view.hidden)
+			)
+		)
+		H.check(
+			label .. " both large enough",
+			view.actorHeight >= 1 / 6 and view.enemyHeight >= 1 / 8,
+			("actor=%.2f enemy=%.2f"):format(view.actorHeight, view.enemyHeight)
+		)
+	end
+	framing("G1-G3", v, "Grassland")
 	local e = slime:GetPivot().Position
 	H.check("T2 player faces the enemy", root().CFrame.LookVector:Dot(flatDir(root().Position, e)) > 0.9)
 	H.check("T2 enemy faces the player", slime:GetPivot().LookVector:Dot(flatDir(e, root().Position)) > 0.9)
@@ -47,6 +79,11 @@ return function(H)
 	task.wait(0.5)
 	v = H.client("battleView")
 	H.check("T2 camera restored after battle", v.cameraType == "Custom" and not v.blur and not v.active)
+	H.check("G4 stage removed after battle", not v.stageExists and v.stage == nil)
+	for _, id in ipairs({ "Grassland", "Cave", "BossLair" }) do
+		local r = H.client("tryStage", id)
+		H.check("G1 stage can be built: " .. id, r.built and r.parts > 5 and r.gone, ("parts=%d"):format(r.parts))
+	end
 
 	-- ボス: 向きは変えない（撃破の演出が元の位置と向きを使う）
 	H.hook("reviveEnemy", "GoblinKing")
@@ -60,6 +97,7 @@ return function(H)
 	task.wait(2)
 	v = H.client("battleView")
 	H.check("T2 boss keeps its facing", (king:GetPivot().LookVector - before.LookVector).Magnitude < 0.01)
+	framing("G1-G3 boss", v, "BossLair")
 	H.check(
 		"T2 boss battle camera",
 		v.cameraType == "Scriptable" and v.onScreen and not v.hidden,
@@ -85,4 +123,5 @@ return function(H)
 	task.wait(1)
 	v = H.client("battleView")
 	H.check("T2 camera restored after wipe", v.cameraType == "Custom" and not v.blur)
+	H.check("G4 stage removed after wipe", not v.stageExists)
 end

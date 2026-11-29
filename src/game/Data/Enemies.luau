@@ -32,6 +32,7 @@ local Enemies = {
 		Exp = 120,
 		Gold = 150,
 		Boss = true,
+		Stage = "BossLair", -- 戦う場所（Stages）。書かなければ地域の Stage
 		NoRun = true,
 		ChargeEvery = 3,
 		ChargePower = 2.2,
