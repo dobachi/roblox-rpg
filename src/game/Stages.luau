@@ -133,6 +133,15 @@ Stages.BossLair = {
 			Color = Color3.fromRGB(60, 55, 60),
 			Material = Enum.Material.Cobblestone,
 		})
+		-- 左右の壁（カメラが引いたときに外の空が見えないように）
+		for _, x in ipairs({ -70, 70 }) do
+			part(m, "SideWall", {
+				Size = Vector3.new(4, 90, 200),
+				Position = Vector3.new(x, 45, 70),
+				Color = Color3.fromRGB(60, 55, 60),
+				Material = Enum.Material.Cobblestone,
+			})
+		end
 		for _, x in ipairs({ -36, -22, -8, 8, 22, 36 }) do
 			local z = (x == -8 or x == 8) and -24 or -18
 			part(m, "Pillar", {

@@ -9,6 +9,7 @@ return {
 		"Layout",
 		"BattleMenu",
 		"BattleView",
+		"BattleUX",
 		"FieldMenu",
 		"EquipView",
 		"StatesTest",
